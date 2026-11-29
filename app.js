@@ -18,7 +18,8 @@ var App = (function () {
 
   var T = {
     'Addresses': ['Id', 'Name', 'Address', 'Lat', 'Lng', 'Exact', 'Likelihood %', 'Status', 'Nearest outage',
-                  'Customers out', 'Cause', 'Crew status', 'Est. restoration', 'Last checked', 'Alerted', 'Added by', 'Added at'],
+                  'Customers out', 'Cause', 'Crew status', 'Est. restoration', 'Last checked', 'Alerted', 'Added by', 'Added at',
+                  'Alert to'],
     'Users': ['Email', 'Name', 'Role', 'Status', 'Last login', 'Requested at', 'Approved by'],
     'Sessions': ['Token hash', 'Email', 'Created', 'Last seen', 'Expires', 'Device'],
     'Login log': ['Time', 'Email', 'Event', 'Device'],
@@ -385,11 +386,56 @@ var App = (function () {
              pct: r['Likelihood %'] === '' ? null : Number(r['Likelihood %']), status: String(r.Status || 'Not checked yet'),
              nearest: String(r['Nearest outage'] || ''), customers: String(r['Customers out'] || ''), cause: String(r.Cause || ''),
              crew: String(r['Crew status'] || ''), etr: String(r['Est. restoration'] || ''),
-             checked: fmt_(r['Last checked']), addedBy: String(r['Added by'] || '') };
+             checked: fmt_(r['Last checked']), addedBy: String(r['Added by'] || ''), alertTo: alertTo_(r) };
+  }
+  // 'Alert to' cell: '' or 'all' = everyone on the alert list, 'none' = muted, else comma-separated emails
+  function alertTo_(r) {
+    var v = String(r['Alert to'] || '').trim().toLowerCase();
+    if (!v || v === 'all') return { mode: 'all', emails: [] };
+    if (v === 'none') return { mode: 'none', emails: [] };
+    return { mode: 'some', emails: v.split(',').map(norm_).filter(Boolean) };
+  }
+  // who may be picked for an address: active alert-list emails and approved users
+  function allowedEmails_() {
+    var ok = {};
+    listRecipients().forEach(function (r) { if (r.active) ok[r.email] = r.name || r.email; });
+    read_('Users').rows.forEach(function (u) { if (u.Status === 'approved' && !ok[norm_(u.Email)]) ok[norm_(u.Email)] = String(u.Name || '') || norm_(u.Email); });
+    return ok;
+  }
+  function recipientsFor_(r, allowed, all) {
+    var a = alertTo_(r);
+    if (a.mode === 'none') return [];
+    if (a.mode === 'all') return all;
+    return a.emails.filter(function (e) { return allowed[e]; });
+  }
+
+  function alertOptions(a, u) {
+    var me = norm_(u.Email), list = [];
+    listRecipients().forEach(function (r) { if (r.active) list.push({ email: r.email, name: r.name, onList: true }); });
+    if (!list.some(function (x) { return x.email === me; })) list.push({ email: me, name: String(u.Name || ''), onList: false });
+    return list.map(function (x) { x.me = x.email === me; return x; });
+  }
+
+  function setAddressAlerts(a, u) {
+    var mode = a.mode, val;
+    if (mode === 'all') val = 'all';
+    else if (mode === 'none') val = 'none';
+    else if (mode === 'some') {
+      var allowed = allowedEmails_(), emails = (a.emails || []).map(norm_).filter(function (e, i, arr) { return e && arr.indexOf(e) === i; });
+      if (!emails.length) throw new Error('Pick at least one person, or choose "No alerts".');
+      emails.forEach(function (e) { if (!allowed[e]) throw new Error(e + ' is not on the alert list.'); });
+      val = emails.join(',');
+    } else throw new Error('Bad alert setting.');
+    withLock_(function () {
+      var t = read_('Addresses'), found = false;
+      t.rows.forEach(function (r) { if (String(r.Id) === String(a.id)) { r['Alert to'] = val; write_(t, r); found = true; } });
+      if (!found) throw new Error('That address was removed.');
+    });
+    return listAddresses();
   }
   function listAddresses() {
     var p = props_();
-    return { items: read_('Addresses').rows.map(addrView_),
+    return { items: read_('Addresses').rows.map(addrView_), people: allowedEmails_(),
              lastRun: fmt_(p.getProperty('LAST_RUN') ? Number(p.getProperty('LAST_RUN')) : ''),
              lastError: p.getProperty('LAST_ERROR') || '' };
   }
@@ -459,7 +505,8 @@ var App = (function () {
       if (!rows.length) { p.setProperty('LAST_RUN', String(Date.now())); return; }
       var st = settings_();
       var tmpl = currentTemplate_();
-      var tiles = {}, now = new Date(), url = appUrl_(), to = null;
+      var tiles = {}, now = new Date(), url = appUrl_(), allowed = null, all = null;
+      var whoFor = function (r) { if (!allowed) { allowed = allowedEmails_(); all = activeRecipients_(); } return recipientsFor_(r, allowed, all); };
 
       rows.forEach(function (r) {
         var lat = Number(r.Lat), lng = Number(r.Lng);
@@ -477,7 +524,7 @@ var App = (function () {
 
         var alerted = bool_(r.Alerted), label = r.Name ? r.Name + ' - ' + r.Address : r.Address;
         if (!alerted && res.pct >= st.alertAt) {
-          to = to || activeRecipients_();
+          var to = whoFor(r);
           mail_(to, 'Power likely OUT: ' + (r.Name || r.Address),
             label + '\n\nLikelihood: ' + res.pct + '%\nNearest outage: ' + r['Nearest outage'] + '\nCustomers out: ' + r['Customers out'] +
             '\nCause: ' + r.Cause + '\nCrew: ' + r['Crew status'] + '\nEst. restoration: ' + r['Est. restoration'] +
@@ -485,11 +532,11 @@ var App = (function () {
           r.Alerted = true;
           logError('Alert sent: ' + label + ' (' + res.pct + '%) to ' + to.length + ' recipient(s)');
         } else if (alerted && res.pct < st.clearAt) {
-          to = to || activeRecipients_();
-          mail_(to, 'Power likely RESTORED: ' + (r.Name || r.Address),
+          var to2 = whoFor(r);
+          mail_(to2, 'Power likely RESTORED: ' + (r.Name || r.Address),
             label + '\n\nJCP&L no longer reports an outage near this address (' + res.pct + '%).\n\nOutage Watch: ' + url);
           r.Alerted = false;
-          logError('Restored notice sent: ' + label);
+          logError('Restored notice sent: ' + label + ' to ' + to2.length + ' recipient(s)');
         }
         write_(t, r);
       });
@@ -502,6 +549,60 @@ var App = (function () {
     } finally {
       lock.releaseLock();
     }
+  }
+
+  // ---------- map ----------
+  // outages inside the map's current view; picks the most detailed zoom that needs at most 12 tiles
+  function mapData(a) {
+    var S = Number(a.s), W = Number(a.w), N = Number(a.n), E = Number(a.e);
+    if ([S, W, N, E].some(isNaN) || N <= S || E <= W) throw new Error('Bad map area.');
+    S = Math.max(S, 38.8); N = Math.min(N, 41.5); W = Math.max(W, -75.7); E = Math.min(E, -73.7);   // NJ only
+    if (N <= S || E <= W) return { outages: [], total: 0, customers: 0, updated: '' };
+    var z = 13, range;
+    for (; z >= 9; z--) { range = tileRange_(S, W, N, E, z); if (range.count <= 12 || z === 9) break; }
+    var cs = currentState_(), tmpl = cs.data.cluster_interval_generation_data;
+    var c = cache_(), want = [], got = {};
+    for (var x = range.x0; x <= range.x1; x++) for (var y = range.y0; y <= range.y1; y++) {
+      var q = quadkey(x, y, z), hit = c.get('tile:' + tmpl + q);
+      if (hit != null) got[q] = JSON.parse(hit); else want.push(q);
+    }
+    if (want.length) {
+      UrlFetchApp.fetchAll(want.map(function (q) { return { url: tileUrl(tmpl, q), muteHttpExceptions: true }; }))
+        .forEach(function (r, i) {
+          var list = [];
+          if (r.getResponseCode() === 200) { try { list = (JSON.parse(r.getContentText()).file_data || []).map(parseOutage); } catch (e) {} }
+          got[want[i]] = list;
+          try { c.put('tile:' + tmpl + want[i], JSON.stringify(list), 240); } catch (e) {}   // too big to cache: fine
+        });
+    }
+    var seen = {}, out = [], cust = 0;
+    Object.keys(got).forEach(function (q) {
+      got[q].forEach(function (o) {
+        if (seen[o.key] || !o.pts[0]) return;
+        var p = o.pts[0];
+        if (p[0] < S - 0.05 || p[0] > N + 0.05 || p[1] < W - 0.05 || p[1] > E + 0.05) return;
+        seen[o.key] = 1; cust += o.cust;
+        out.push({ lat: p[0], lng: p[1], cust: o.cust, custText: o.custText, cause: o.cause, crew: o.crew, etr: o.etr,
+                   area: z >= 11 && o.areas[0] && o.areas[0].length > 2 ? o.areas[0] : null });
+      });
+    });
+    out.sort(function (a2, b2) { return b2.cust - a2.cust; });
+    return { outages: out.slice(0, 3000), total: out.length, customers: cust, zoom: z,
+             updated: cs.updatedAt ? fmt_(new Date(cs.updatedAt)) : '' };
+  }
+  function tileRange_(S, W, N, E, z) {
+    var a = tileXY(N, W, z), b = tileXY(S, E, z);
+    return { x0: a[0], y0: a[1], x1: b[0], y1: b[1], count: (b[0] - a[0] + 1) * (b[1] - a[1] + 1) };
+  }
+  function currentState_() {
+    var c = cache_(), hit = c.get('cs');
+    if (hit) return JSON.parse(hit);
+    var cs = getJson_(STORMCENTER + 'currentState?preview=false');
+    if (!cs || !cs.data || !cs.data.cluster_interval_generation_data)
+      throw new Error('Could not read JCP&L outage data (currentState). The map format may have changed.');
+    var slim = { updatedAt: cs.updatedAt, data: { cluster_interval_generation_data: cs.data.cluster_interval_generation_data } };
+    c.put('cs', JSON.stringify(slim), 60);
+    return slim;
   }
 
   function currentTemplate_() {
@@ -655,7 +756,8 @@ var App = (function () {
 
   var PUBLIC = { requestPin: requestPin, verifyPin: verifyPin };
   var USER = { whoami: whoami, logout: logout, listAddresses: listAddresses, lookupAddress: lookupAddress,
-               addAddress: addAddress, renameAddress: renameAddress, removeAddress: removeAddress, checkNow: checkNow };
+               addAddress: addAddress, renameAddress: renameAddress, removeAddress: removeAddress, checkNow: checkNow,
+               alertOptions: alertOptions, setAddressAlerts: setAddressAlerts, mapData: mapData };
   var ADMIN = { listUsers: listUsers, addUser: addUser, setUser: setUser, removeUser: removeUser, signOutUser: signOutUser,
                 listLoginLog: listLoginLog, listRecipients: listRecipients, addRecipient: addRecipient,
                 setRecipient: setRecipient, removeRecipient: removeRecipient, testAlert: testAlert,
@@ -672,7 +774,7 @@ var App = (function () {
       return { ok: true, data: (isAdmin ? ADMIN : USER)[action](args, u) };
     } catch (e) {
       var m = String(e && e.message || e);
-      if (m.indexOf('AUTH:') !== 0 && !/^(Enter|Type|That|Too|Wrong|Pick|Only|You|A PIN|No active|User|Bad|"Clear)/.test(m) && m.indexOf(' must be ') < 0)
+      if (m.indexOf('AUTH:') !== 0 && !/^(Enter|Type|That|Too|Wrong|Pick|Only|You|A PIN|No active|User|Bad|"Clear|Bad map)/.test(m) && m.indexOf(' must be ') < 0 && m.indexOf(' is not on ') < 0)
         logError(action + ': ' + m);
       return { ok: false, auth: m.indexOf('AUTH:') === 0, error: m.replace(/^AUTH: /, '') };
     }

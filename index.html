@@ -67,7 +67,49 @@ th{font-size:12px;color:var(--mute);border-top:0}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
 @keyframes s{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
-@media(max-width:520px){.addr{grid-template-columns:70px minmax(0,1fr)}.pct{font-size:22px}h1{font-size:21px}}
+/* sticky top bar */
+.bar{position:sticky;top:0;z-index:1000;background:var(--bg);margin:0 -16px;padding:0 16px;border-bottom:1px solid transparent}
+.bar.shadow{border-bottom-color:var(--line)}
+/* per-address alerts */
+.alertline{font-size:14px;margin-top:6px}
+.alertline b{color:var(--mute);font-weight:700}
+.ed{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.opt{display:flex;gap:10px;align-items:center;font-weight:700;margin:6px 0;cursor:pointer;min-height:40px}
+.opt input,.ppl input{width:22px;height:22px;min-height:0;flex:none;margin:0}
+.ppl{display:grid;gap:2px;margin:0 0 6px 32px}
+.ppl label{display:flex;gap:10px;align-items:center;font-weight:500;margin:0;min-height:40px;cursor:pointer}
+.ppl .sub{font-size:13px;color:var(--mute)}
+/* map */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips button{flex:none;min-height:38px;padding:6px 14px;font-size:14px;border-radius:999px}
+.chips button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+#map{height:calc(100dvh - 250px);min-height:360px;border-radius:var(--r);border:1px solid var(--line);z-index:0}
+.mapbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:14px;margin:8px 0}
+.mapbar label{display:flex;gap:6px;align-items:center;margin:0;font-weight:700}
+.mapbar input{width:20px;height:20px;min-height:0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.pin{border-radius:999px;color:#fff;font:800 12px/1 Manrope,sans-serif;padding:5px 7px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+.leaflet-popup-content{font:14px/1.45 Manrope,system-ui,sans-serif;margin:12px 14px}
+.leaflet-popup-content b{font-weight:800}
+@media(prefers-color-scheme:dark){.leaflet-tile-pane{filter:brightness(.75) contrast(1.1)}}
+/* phones */
+@media(max-width:600px){
+  .wrap{padding:8px 12px 40px}.bar{margin:0 -12px;padding:0 12px}
+  header{padding:4px 0 8px}header .who .nm{display:none}
+  h1{font-size:20px}.bolt{width:30px;height:30px}
+  .card{padding:14px;border-radius:12px}
+  .addr{grid-template-columns:64px minmax(0,1fr);gap:12px}.pct{font-size:20px;padding:10px 2px}.pct small{font-size:11px}
+  .facts{grid-template-columns:1fr 1fr}
+  .acts button{flex:1 1 auto}
+  .row>*{flex-basis:100%}.row>button{flex:1 1 auto}
+  #map{height:calc(100dvh - 230px)}
+  table.stack thead{display:none}
+  table.stack tr{display:grid;padding:8px 0;border-top:1px solid var(--line)}
+  table.stack td{border:0;padding:2px 0}
+  table.stack td::before{content:attr(data-l)': ';color:var(--mute);font-size:12px;font-weight:700}
+  .list .item{gap:8px}.list select{flex:1 1 40%}
+}
 </style>
 </head>
 <body>
@@ -76,7 +118,7 @@ th{font-size:12px;color:var(--mute);border-top:0}
 <script>
 {
 const KEY = 'ow_token';
-const S = { token: get(KEY), me: null, view: 'addresses', data: {}, busy: false, login: { step: 'email', email: get('ow_email') || '', name: '' }, lookup: null, confirm: null };
+const S = { token: get(KEY), me: null, view: 'addresses', data: {}, busy: false, login: { step: 'email', email: get('ow_email') || '', name: '' }, lookup: null, confirm: null, edit: null, map: null };
 
 function get(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
 function set(k,v){ try { v ? localStorage.setItem(k,v) : localStorage.removeItem(k); } catch(e){} }
@@ -165,14 +207,14 @@ function checkPin(btn){
 }
 
 // ---------------- shell ----------------
-const VIEWS = [['addresses','Addresses'],['alerts','Alert list',1],['users','Users',1],['activity','Login log',1],['settings','Settings',1]];
+const VIEWS = [['addresses','Addresses'],['map','Map'],['alerts','Alert list',1],['users','Users',1],['activity','Login log',1],['settings','Settings',1]];
 function shell(inner){
   const admin = S.me && S.me.role === 'admin';
   const tabs = VIEWS.filter(v => !v[2] || admin).map(v => `<button class="tab ${S.view===v[0]?'on':''}" data-view="${v[0]}">${v[1]}</button>`).join('');
   const pending = (S.data.users || []).filter(u => u.status === 'pending').length;
-  return `<header><div class="bolt">${boltSvg()}</div><h1>Outage Watch</h1>
-    <div class="who"><span class="mute">${esc(S.me.name || S.me.email)}</span><button id="b-out" class="tab">Log out</button></div></header>
-    <nav>${tabs}</nav>${pending && admin && S.view !== 'users' ? `<div class="msg info">${pending} ${pending>1?'people are':'person is'} waiting for approval. <a href="#" id="go-users">Review</a></div>` : ''}
+  return `<div class="bar" id="bar"><header><div class="bolt">${boltSvg()}</div><h1>Outage Watch</h1>
+    <div class="who"><span class="mute nm">${esc(S.me.name || S.me.email)}</span><button id="b-out" class="tab">Log out</button></div></header>
+    <nav>${tabs}</nav></div>${pending && admin && S.view !== 'users' ? `<div class="msg info">${pending} ${pending>1?'people are':'person is'} waiting for approval. <a href="#" id="go-users">Review</a></div>` : ''}
     ${noteHtml()}${inner}`;
 }
 function boltSvg(){ return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#fff"/></svg>'; }
@@ -180,17 +222,19 @@ function boltSvg(){ return '<svg width="18" height="18" viewBox="0 0 24 24" aria
 function render(){
   const el = $('#app');
   if (!S.me) { el.innerHTML = loginView(); bindLogin(); return; }
-  const v = { addresses: addressesView, alerts: alertsView, users: usersView, activity: activityView, settings: settingsView }[S.view] || addressesView;
+  const v = { addresses: addressesView, map: mapView, alerts: alertsView, users: usersView, activity: activityView, settings: settingsView }[S.view] || addressesView;
+  if (S.map) { S.mapState = { c: S.map.getCenter(), z: S.map.getZoom() }; S.map.remove(); S.map = null; }
   el.innerHTML = shell(v());
-  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; S.confirm = null; render(); load(S.view); });
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; S.confirm = null; S.edit = null; render(); load(S.view); window.scrollTo(0, 0); });
   $('#b-out').onclick = () => run($('#b-out'), async () => { try { await call('logout'); } catch(e){} signedOut(); });
   const gu = $('#go-users'); if (gu) gu.onclick = e => { e.preventDefault(); S.view = 'users'; render(); load('users'); };
-  ({ addresses: bindAddresses, alerts: bindAlerts, users: bindUsers, activity: () => {}, settings: bindSettings }[S.view] || (() => {}))();
+  ({ addresses: bindAddresses, map: bindMap, alerts: bindAlerts, users: bindUsers, activity: () => {}, settings: bindSettings }[S.view] || (() => {}))();
 }
 
 async function load(view){
   try {
-    if (view === 'addresses') S.data.addresses = await call('listAddresses');
+    if (view === 'addresses' || view === 'map') S.data.addresses = await call('listAddresses');
+    if (view === 'map') { drawAddresses(); return; }
     if (view === 'alerts') S.data.recipients = await call('listRecipients');
     if (view === 'users') S.data.users = await call('listUsers');
     if (view === 'activity') S.data.log = await call('listLoginLog');
@@ -233,11 +277,13 @@ function addressesView(){
           <div><b>Nearest outage</b>${esc(a.nearest)}</div><div><b>Customers out</b>${esc(a.customers)}</div>
           <div><b>Cause</b>${esc(a.cause || '—')}</div><div><b>Crew</b>${esc(a.crew || '—')}</div>
           <div><b>Est. restoration</b>${esc(a.etr || '—')}</div></div>` : `<div class="small mute" style="margin-top:6px">${a.pct == null ? 'First check is on its way.' : 'No JCP&L outage reported nearby.'}</div>`}
-        <div class="small mute" style="margin-top:6px">Checked ${esc(a.checked || '—')}${a.addedBy ? ' · added by ' + esc(a.addedBy) : ''}</div>
-        <div class="acts">
+        <div class="alertline"><b>Alerts:</b> ${alertSummary(a, d.people || {})}</div>
+        <div class="small mute" style="margin-top:4px">Checked ${esc(a.checked || '—')}${a.addedBy ? ' · added by ' + esc(a.addedBy) : ''}</div>
+        ${S.edit === a.id ? alertEditor(a) : `<div class="acts">
+          <button data-alerts="${esc(a.id)}">Alerts</button>
           <button data-rename="${esc(a.id)}">Rename</button>
           ${confirming ? `<button class="danger" data-rm2="${esc(a.id)}">Yes, stop watching</button><button data-cancel="1">Keep</button>` : `<button class="danger" data-rm="${esc(a.id)}">Remove</button>`}
-        </div>
+        </div>`}
       </div></div>`;
   }).join('') : '<div class="card empty">No addresses yet. Add the first one above.</div>';
   return `<div class="top"><div class="small mute">${d.lastRun ? 'Last check ' + esc(d.lastRun) + ' · checks every 5 minutes' : 'Waiting for the first check'}
@@ -262,6 +308,18 @@ function bindAddresses(){
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { S.confirm = 'rm:' + b.dataset.rm; render(); });
   document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
   document.querySelectorAll('[data-rm2]').forEach(b => b.onclick = () => run(b, async () => { S.data.addresses = await call('removeAddress', { id: b.dataset.rm2 }); S.confirm = null; render(); }));
+  document.querySelectorAll('[data-alerts]').forEach(b => b.onclick = () => run(b, async () => { S.data.alertOpts = await call('alertOptions'); S.edit = b.dataset.alerts; S.confirm = null; render(); }));
+  const ed = $('#ed');
+  if (ed) {
+    ed.querySelectorAll('input[name=ae]').forEach(c => c.onchange = () => { if (c.checked) ed.querySelector('input[name=am][value=some]').checked = true; });
+    $('#ae-x').onclick = () => { S.edit = null; render(); };
+    $('#ae-save').onclick = () => run($('#ae-save'), async () => {
+      const mode = (ed.querySelector('input[name=am]:checked') || {}).value || 'all';
+      const emails = [...ed.querySelectorAll('input[name=ae]:checked')].map(c => c.value);
+      S.data.addresses = await call('setAddressAlerts', { id: S.edit, mode, emails });
+      S.edit = null; flash = { text: 'Alert setting saved.', kind: 'ok' }; render();
+    });
+  }
   document.querySelectorAll('[data-rename]').forEach(b => b.onclick = () => {
     const a = S.data.addresses.items.find(x => x.id === b.dataset.rename);
     const box = b.closest('.acts');
@@ -270,6 +328,109 @@ function bindAddresses(){
     $('#rn-x').onclick = () => render();
     $('#rn-save').onclick = () => run($('#rn-save'), async () => { S.data.addresses = await call('renameAddress', { id: a.id, name: $('#rn').value }); render(); });
   });
+}
+
+function alertSummary(a, people){
+  const t = a.alertTo || { mode: 'all', emails: [] };
+  if (t.mode === 'none') return '<span class="badge b-warn" style="margin:0">Muted</span> no one is emailed';
+  if (t.mode === 'all') return 'everyone on the alert list';
+  const me = S.me.email;
+  return t.emails.map(e => e === me ? 'You' : esc(people[e] || e)).join(', ') || 'no one';
+}
+function alertEditor(a){
+  const opts = S.data.alertOpts || [];
+  const t = a.alertTo || { mode: 'all', emails: [] };
+  const onList = opts.filter(o => o.onList).length;
+  const ppl = opts.map(o => `<label><input type="checkbox" name="ae" value="${esc(o.email)}" ${t.mode==='some' && t.emails.includes(o.email) ? 'checked' : ''}>
+      <span>${o.me ? '<b>Me</b>' : esc(o.name || o.email)}<div class="sub">${esc(o.email)}${o.onList ? '' : ' · not on the alert list'}</div></span></label>`).join('');
+  return `<div class="ed" id="ed">
+    <label class="opt"><input type="radio" name="am" value="all" ${t.mode==='all'?'checked':''}> Everyone on the alert list (${onList})</label>
+    <label class="opt"><input type="radio" name="am" value="some" ${t.mode==='some'?'checked':''}> Only these people:</label>
+    <div class="ppl">${ppl || '<span class="small mute">No one on the alert list yet.</span>'}</div>
+    <label class="opt"><input type="radio" name="am" value="none" ${t.mode==='none'?'checked':''}> No alerts for this address</label>
+    <div class="row" style="margin-top:8px"><button class="primary" id="ae-save">Save</button><button id="ae-x">Cancel</button></div></div>`;
+}
+
+// ---------------- map ----------------
+const PLACES = [
+  ['All', null], ['My addresses', 'mine'],
+  ['Lakewood', [40.0821, -74.2097, 13]], ['Toms River', [39.9600, -74.1950, 12]], ['Howell', [40.1730, -74.1960, 12]],
+  ['Jackson', [40.1056, -74.3574, 12]], ['Brick', [40.0590, -74.1100, 12]], ['Freehold', [40.2601, -74.2738, 13]],
+  ['Manchester', [39.9700, -74.3600, 12]]
+];
+const NJ = [[39.70, -75.20], [41.20, -73.95]];
+function mapView(){
+  const place = get('ow_place') || 'Lakewood';
+  return `<div class="chips">${PLACES.map(p => `<button data-place="${esc(p[0])}" class="${p[0]===place?'on':''}">${esc(p[0])}</button>`).join('')}</div>
+    <div id="map"></div>
+    <div class="mapbar"><div id="mstat" class="mute">Loading outages…</div>
+      <div class="row" style="flex:0 0 auto;gap:14px"><label><input type="checkbox" id="m-out" ${get('ow_mo')==='0'?'':'checked'}> Outages</label><label><input type="checkbox" id="m-addr" ${get('ow_ma')==='0'?'':'checked'}> My addresses</label></div></div>
+    <div class="legend"><span><span class="dot" style="background:#c4291c"></span>Outage (bigger = more customers)</span><span><span class="dot" style="background:rgba(196,41,28,.25);border:1px solid #c4291c"></span>Outage area</span>
+      <span><span class="dot" style="background:#c4291c;border:2px solid #fff"></span>Your address: likely out</span><span><span class="dot" style="background:#a56300"></span>possible</span><span><span class="dot" style="background:#1d7a3e"></span>likely on</span></div>`;
+}
+function leaflet(){
+  if (window.L) return Promise.resolve();
+  if (S.leafletP) return S.leafletP;
+  S.leafletP = new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; js.onload = res; js.onerror = () => { S.leafletP = null; rej(new Error('Map library failed to load.')); }; document.head.appendChild(js);
+  });
+  return S.leafletP;
+}
+async function bindMap(){
+  document.querySelectorAll('[data-place]').forEach(b => b.onclick = () => { set('ow_place', b.dataset.place); document.querySelectorAll('[data-place]').forEach(x => x.classList.toggle('on', x === b)); goPlace(b.dataset.place); });
+  try { await leaflet(); } catch(e){ $('#mstat').textContent = e.message; return; }
+  if (S.view !== 'map' || !$('#map')) return;
+  const m = S.map = L.map('map', { zoomControl: true, preferCanvas: true });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, subdomains: 'abc', attribution: '&copy; OpenStreetMap contributors' }).addTo(m);
+  S.outLayer = L.layerGroup().addTo(m); S.addrLayer = L.layerGroup().addTo(m);
+  if (S.mapState) m.setView(S.mapState.c, S.mapState.z); else goPlace(get('ow_place') || 'Lakewood', true);
+  let t = null;
+  m.on('moveend', () => { clearTimeout(t); t = setTimeout(loadOutages, 350); });
+  $('#m-out').onchange = e => { set('ow_mo', e.target.checked ? '1' : '0'); e.target.checked ? S.outLayer.addTo(m) : m.removeLayer(S.outLayer); };
+  $('#m-addr').onchange = e => { set('ow_ma', e.target.checked ? '1' : '0'); e.target.checked ? S.addrLayer.addTo(m) : m.removeLayer(S.addrLayer); };
+  if (get('ow_mo') === '0') m.removeLayer(S.outLayer);
+  if (get('ow_ma') === '0') m.removeLayer(S.addrLayer);
+  drawAddresses(); loadOutages();
+}
+function goPlace(name, instant){
+  const m = S.map; if (!m) return;
+  const p = (PLACES.find(x => x[0] === name) || PLACES[2])[1];
+  const opt = { animate: !instant };
+  if (!p) return m.fitBounds(NJ, opt);
+  if (p === 'mine') {
+    const pts = ((S.data.addresses || {}).items || []).filter(a => isFinite(a.lat)).map(a => [a.lat, a.lng]);
+    if (!pts.length) { note('No addresses yet. Add one on the Addresses tab.', 'info'); return; }
+    return pts.length === 1 ? m.setView(pts[0], 15, opt) : m.fitBounds(pts, Object.assign({ padding: [40, 40], maxZoom: 15 }, opt));
+  }
+  m.setView([p[0], p[1]], p[2], opt);
+}
+function pinColor(a){ return a.pct == null ? '#5d646b' : a.status === 'Likely out' ? '#c4291c' : a.status === 'Possible' ? '#a56300' : '#1d7a3e'; }
+function drawAddresses(){
+  if (!S.map || !S.addrLayer) return;
+  S.addrLayer.clearLayers();
+  ((S.data.addresses || {}).items || []).forEach(a => {
+    if (!isFinite(a.lat) || !isFinite(a.lng)) return;
+    const icon = L.divIcon({ className: '', html: `<span class="pin" style="background:${pinColor(a)}">${a.pct == null ? '–' : a.pct + '%'}</span>`, iconSize: [0, 0] });
+    L.marker([a.lat, a.lng], { icon, zIndexOffset: 1000 }).bindPopup(`<b>${esc(a.name || a.address)}</b>${a.name ? '<br>' + esc(a.address) : ''}<br>${a.pct == null ? 'Not checked yet' : a.pct + '% · ' + esc(a.status)}${a.nearest && a.nearest !== 'None nearby' ? '<br>Nearest outage: ' + esc(a.nearest) : ''}`).addTo(S.addrLayer);
+  });
+}
+let mapSeq = 0;
+async function loadOutages(){
+  const m = S.map; if (!m) return;
+  const b = m.getBounds(), seq = ++mapSeq;
+  const st = $('#mstat'); if (st) st.innerHTML = '<span class="spin"></span> Loading outages…';
+  try {
+    const d = await call('mapData', { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() });
+    if (seq !== mapSeq || !S.map) return;
+    S.outLayer.clearLayers();
+    d.outages.slice().reverse().forEach(o => {
+      const pop = `<b>${esc(o.custText)} customer${o.cust === 1 ? '' : 's'} out</b><br>Cause: ${esc(o.cause || '—')}<br>Crew: ${esc(o.crew || '—')}<br>Est. restoration: ${esc(o.etr || '—')}`;
+      if (o.area) L.polygon(o.area, { color: '#c4291c', weight: 1, fillColor: '#c4291c', fillOpacity: .18 }).bindPopup(pop).addTo(S.outLayer);
+      L.circleMarker([o.lat, o.lng], { radius: Math.min(22, 4 + 2.2 * Math.log(1 + o.cust)), color: '#fff', weight: 1, fillColor: '#c4291c', fillOpacity: .85 }).bindPopup(pop).addTo(S.outLayer);
+    });
+    if (st) st.textContent = d.total ? `${d.total.toLocaleString()} outage${d.total===1?'':'s'} · ${d.customers.toLocaleString()} customers out in this view` + (d.updated ? ` · JCP&L updated ${d.updated}` : '') : 'No JCP&L outages in this view' + (d.updated ? ` · updated ${d.updated}` : '');
+  } catch(e){ if (seq === mapSeq && st) st.textContent = e.message; }
 }
 
 // ---------------- alert list ----------------
@@ -343,8 +504,8 @@ function activityView(){
   const l = S.data.log;
   if (!l) return '<div class="card empty"><span class="spin"></span></div>';
   return `<div class="card"><h2>Login log</h2><p class="small mute" style="margin-top:0">Latest first. Shows PINs sent, logins, wrong PINs, access requests and admin changes.</p>
-    ${l.length ? `<div class="scroll"><table><thead><tr><th>Time</th><th>Email</th><th>What happened</th><th>Device</th></tr></thead><tbody>
-    ${l.map(r => `<tr><td style="white-space:nowrap">${esc(r.time)}</td><td>${esc(r.email)}</td><td>${esc(r.event)}</td><td class="mute">${esc(r.device)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nothing yet.</div>'}</div>`;
+    ${l.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Email</th><th>What happened</th><th>Device</th></tr></thead><tbody>
+    ${l.map(r => `<tr><td data-l="Time" style="white-space:nowrap">${esc(r.time)}</td><td data-l="Email">${esc(r.email)}</td><td data-l="What">${esc(r.event)}</td><td data-l="Device" class="mute">${esc(r.device)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nothing yet.</div>'}</div>`;
 }
 
 // ---------------- settings ----------------
@@ -379,7 +540,9 @@ async function start(){
   try { S.me = await call('whoami'); render(); load('addresses'); }
   catch(e){ if (!S.me) render(); }
 }
-setInterval(() => { if (S.me && S.view === 'addresses' && !S.busy && !S.lookup && !S.confirm && document.visibilityState === 'visible' && !document.querySelector('#rn')) load('addresses'); }, 60000);
+setInterval(() => { if (S.me && S.view === 'addresses' && !S.busy && !S.lookup && !S.confirm && !S.edit && document.visibilityState === 'visible' && !document.querySelector('#rn')) load('addresses'); }, 60000);
+setInterval(() => { if (S.me && S.view === 'map' && S.map && document.visibilityState === 'visible') { loadOutages(); load('map'); } }, 120000);
+window.addEventListener('scroll', () => { const b = $('#bar'); if (b) b.classList.toggle('shadow', window.scrollY > 4); }, { passive: true });
 start();
 }
 </script>
