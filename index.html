@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outage Watch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#14171a;--mute:#5d646b;--line:#dfe2dc;--teal:#0b5d63;--teal2:#e3f0ef;
+--out:#c4291c;--outbg:#fbe7e4;--pos:#a56300;--posbg:#fdf1dc;--on:#1d7a3e;--onbg:#e2f3e7;--r:14px}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1214;--card:#181c1f;--ink:#eef0ec;--mute:#9aa3aa;--line:#2b3136;--teal:#5fc2c0;--teal2:#16302f;
+--out:#ff7466;--outbg:#3a1714;--pos:#f0b04f;--posbg:#33260f;--on:#5fd38a;--onbg:#13301d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) 60px}
+h1{font-size:24px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:18px;margin:0 0 10px;font-weight:800}
+.mute{color:var(--mute)}.small{font-size:13px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0 14px}
+header .who{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:14px}
+.bolt{width:34px;height:34px;border-radius:10px;background:var(--teal);display:grid;place-items:center;flex:none}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+nav button{flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+button,.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
+button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+@media(prefers-color-scheme:dark){button.primary{color:#062b2c}}
+button.tab{border-color:transparent;background:transparent;color:var(--mute)}
+button.tab.on{background:var(--card);border-color:var(--line);color:var(--ink)}
+button.danger{color:var(--out)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+input,select{font:inherit;font-size:16px;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 180px}.row>button{flex:0 0 auto}
+.msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:15px}
+.msg.err{background:var(--outbg);color:var(--out)}.msg.ok{background:var(--onbg);color:var(--on)}.msg.info{background:var(--teal2);color:var(--teal)}
+.login{max-width:420px;margin:8vh auto 0}
+.pin{font-size:28px;letter-spacing:.4em;text-align:center;font-weight:800}
+.addr{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:start}
+.pct{border-radius:12px;text-align:center;padding:12px 4px;font-weight:800;font-size:28px;line-height:1}
+.pct small{display:block;font-size:12px;font-weight:700;margin-top:6px}
+.s-out{background:var(--outbg);color:var(--out)}.s-pos{background:var(--posbg);color:var(--pos)}.s-on{background:var(--onbg);color:var(--on)}.s-na{background:var(--bg);color:var(--mute)}
+.addr .t{font-weight:800;font-size:17px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;margin-top:8px;font-size:14px}
+.facts b{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.acts button{min-height:38px;padding:6px 12px;font-size:14px}
+.pick{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer}
+.pick input{width:auto;min-height:0;margin-right:8px}
+.badge{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:6px}
+.b-ok{background:var(--onbg);color:var(--on)}.b-warn{background:var(--posbg);color:var(--pos)}.b-bad{background:var(--outbg);color:var(--out)}
+.list .item{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.list .item:first-child{border-top:0}
+.list .grow{flex:1 1 220px}
+.list select{width:auto;min-height:38px;padding:6px 8px;font-size:14px}
+.list button{min-height:38px;padding:6px 12px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);border-top:0}
+.scroll{overflow-x:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.empty{text-align:center;padding:26px 10px;color:var(--mute)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+@media(max-width:520px){.addr{grid-template-columns:70px minmax(0,1fr)}.pct{font-size:22px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="mute">Loading…</p></div>
+
+<script>
+{
+const KEY = 'ow_token';
+const S = { token: get(KEY), me: null, view: 'addresses', data: {}, busy: false, login: { step: 'email', email: get('ow_email') || '', name: '' }, lookup: null, confirm: null };
+
+function get(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
+function set(k,v){ try { v ? localStorage.setItem(k,v) : localStorage.removeItem(k); } catch(e){} }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function device(){ const u = navigator.userAgent; const os = /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Other'; const b = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : /Firefox\//.test(u) ? 'Firefox' : 'Browser'; return b + ' on ' + os; }
+const $ = s => document.querySelector(s);
+
+function call(action, args){
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(r => {
+        if (r && r.ok) return resolve(r.data);
+        if (r && r.auth) { signedOut(); }
+        reject(new Error(r ? r.error : 'No answer from the server.'));
+      })
+      .withFailureHandler(e => reject(new Error(e && e.message ? e.message : 'Connection problem. Try again.')))
+      .api(action, Object.assign({}, args || {}, { token: S.token, device: device() }));
+  });
+}
+function signedOut(){ S.token = ''; S.me = null; set(KEY, ''); S.login.step = 'email'; render(); }
+
+let flash = null;
+function note(text, kind){ flash = { text, kind: kind || 'info' }; render(); }
+function noteHtml(){ if (!flash) return ''; const f = flash; flash = null; return `<div class="msg ${f.kind}" role="status">${esc(f.text)}</div>`; }
+
+async function run(btn, fn){
+  if (S.busy) return; S.busy = true;
+  const old = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; }
+  try { await fn(); } catch(e){ note(e.message, 'err'); }
+  finally { S.busy = false; if (btn && document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = old; } }
+}
+
+// ---------------- login ----------------
+function loginView(){
+  const L = S.login;
+  let body = '';
+  if (L.step === 'email') body = `
+    <form id="f-email">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" required value="${esc(L.email)}" placeholder="you@example.com">
+      <label for="name">Your name <span class="mute small">(first time only)</span></label>
+      <input id="name" autocomplete="name" value="${esc(L.name)}" placeholder="First and last name">
+      <div style="margin-top:14px"><button class="primary" id="b-send" style="width:100%">Email me a PIN</button></div>
+    </form>`;
+  else if (L.step === 'pin') body = `
+    <p>We emailed a 6-digit PIN to <b>${esc(L.email)}</b>. It works for 10 minutes.</p>
+    <form id="f-pin">
+      <label for="pin">PIN</label>
+      <input id="pin" class="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      <div style="margin-top:14px"><button class="primary" id="b-pin" style="width:100%">Log in</button></div>
+    </form>
+    <div class="row" style="margin-top:10px"><button id="b-back" class="tab">Use a different email</button><button id="b-resend" class="tab">Send a new PIN</button></div>`;
+  else if (L.step === 'pending') body = `<div class="msg info">Your request was sent. You'll get an email at <b>${esc(L.email)}</b> once an admin approves you. Then come back here to log in.</div><button id="b-back" class="tab">Back</button>`;
+  else if (L.step === 'blocked') body = `<div class="msg err">This email can't log in. Ask the admin if that's a mistake.</div><button id="b-back" class="tab">Back</button>`;
+  return `<div class="login card">
+    <div class="row" style="margin-bottom:6px"><div class="bolt">${boltSvg()}</div><h1 style="flex:1">Outage Watch</h1></div>
+    <p class="mute" style="margin-top:4px">Alerts when a watched address is likely to lose power, based on JCP&amp;L's outage map.</p>
+    ${noteHtml()}${body}</div>`;
+}
+function bindLogin(){
+  const L = S.login;
+  const fe = $('#f-email'); if (fe) fe.onsubmit = e => { e.preventDefault(); sendPin($('#b-send')); };
+  const fp = $('#f-pin'); if (fp) { fp.onsubmit = e => { e.preventDefault(); checkPin($('#b-pin')); }; setTimeout(() => $('#pin') && $('#pin').focus(), 50); }
+  const bb = $('#b-back'); if (bb) bb.onclick = () => { L.step = 'email'; render(); };
+  const br = $('#b-resend'); if (br) br.onclick = () => sendPin(br);
+}
+function sendPin(btn){
+  const L = S.login;
+  if ($('#email')) { L.email = $('#email').value.trim().toLowerCase(); L.name = $('#name').value.trim(); }
+  run(btn, async () => {
+    const r = await call('requestPin', { email: L.email, name: L.name });
+    set('ow_email', L.email);
+    L.step = r.state === 'sent' ? 'pin' : r.state;
+    if (r.state === 'sent') flash = { text: 'PIN sent. Check your email (and spam folder).', kind: 'ok' };
+    render();
+  });
+}
+function checkPin(btn){
+  const L = S.login;
+  run(btn, async () => {
+    const r = await call('verifyPin', { email: L.email, pin: $('#pin').value });
+    S.token = r.token; S.me = r.me; set(KEY, r.token);
+    S.view = 'addresses'; render(); load('addresses');
+  });
+}
+
+// ---------------- shell ----------------
+const VIEWS = [['addresses','Addresses'],['alerts','Alert list',1],['users','Users',1],['activity','Login log',1],['settings','Settings',1]];
+function shell(inner){
+  const admin = S.me && S.me.role === 'admin';
+  const tabs = VIEWS.filter(v => !v[2] || admin).map(v => `<button class="tab ${S.view===v[0]?'on':''}" data-view="${v[0]}">${v[1]}</button>`).join('');
+  const pending = (S.data.users || []).filter(u => u.status === 'pending').length;
+  return `<header><div class="bolt">${boltSvg()}</div><h1>Outage Watch</h1>
+    <div class="who"><span class="mute">${esc(S.me.name || S.me.email)}</span><button id="b-out" class="tab">Log out</button></div></header>
+    <nav>${tabs}</nav>${pending && admin && S.view !== 'users' ? `<div class="msg info">${pending} ${pending>1?'people are':'person is'} waiting for approval. <a href="#" id="go-users">Review</a></div>` : ''}
+    ${noteHtml()}${inner}`;
+}
+function boltSvg(){ return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#fff"/></svg>'; }
+
+function render(){
+  const el = $('#app');
+  if (!S.me) { el.innerHTML = loginView(); bindLogin(); return; }
+  const v = { addresses: addressesView, alerts: alertsView, users: usersView, activity: activityView, settings: settingsView }[S.view] || addressesView;
+  el.innerHTML = shell(v());
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; S.confirm = null; render(); load(S.view); });
+  $('#b-out').onclick = () => run($('#b-out'), async () => { try { await call('logout'); } catch(e){} signedOut(); });
+  const gu = $('#go-users'); if (gu) gu.onclick = e => { e.preventDefault(); S.view = 'users'; render(); load('users'); };
+  ({ addresses: bindAddresses, alerts: bindAlerts, users: bindUsers, activity: () => {}, settings: bindSettings }[S.view] || (() => {}))();
+}
+
+async function load(view){
+  try {
+    if (view === 'addresses') S.data.addresses = await call('listAddresses');
+    if (view === 'alerts') S.data.recipients = await call('listRecipients');
+    if (view === 'users') S.data.users = await call('listUsers');
+    if (view === 'activity') S.data.log = await call('listLoginLog');
+    if (view === 'settings') S.data.settings = await call('getSettings');
+    if (S.me && S.me.role === 'admin' && view === 'addresses' && !S.data.users) S.data.users = await call('listUsers');
+    if (S.view === view) render();
+  } catch(e){ if (S.me) note(e.message, 'err'); }
+}
+
+// ---------------- addresses ----------------
+function cls(a){ if (a.pct == null) return 's-na'; return a.status === 'Likely out' ? 's-out' : a.status === 'Possible' ? 's-pos' : 's-on'; }
+function addressesView(){
+  const d = S.data.addresses;
+  const lk = S.lookup;
+  const picks = lk && lk.results ? (lk.results.length ? lk.results.map(r => `
+      <label class="pick"><input type="radio" name="pick" value="${r.i}" ${lk.results.length===1?'checked':''}>${esc(r.address)}
+        ${r.exact ? '<span class="badge b-ok">Exact address</span>' : '<span class="badge b-warn">Approximate</span>'}
+        ${r.nj ? '' : '<span class="badge b-bad">Not in NJ</span>'}${r.partial ? '<span class="badge b-warn">Partial match</span>' : ''}</label>`).join('')
+      + `<p class="small mute">Pick the right one. "Approximate" means Google matched a street or town, not a house, so the score will be rough. JCP&amp;L only covers New Jersey.</p>
+         <div class="row"><button class="primary" id="b-add">Add address</button><button class="tab" id="b-cancel">Cancel</button></div>`
+      : `<div class="msg err">Google couldn't find that address. Check the spelling and include the town.</div>`) : '';
+  const add = `<div class="card"><h2>Watch an address</h2>
+    <form id="f-look">
+      <div class="row">
+        <div><label for="a-name">Name <span class="mute small">(optional)</span></label><input id="a-name" placeholder="e.g. Office" value="${esc(lk ? lk.name : '')}"></div>
+        <div style="flex-basis:300px"><label for="a-q">Address</label><input id="a-q" autocomplete="street-address" placeholder="Street, town, NJ" value="${esc(lk ? lk.q : '')}"></div>
+      </div>
+      <div style="margin-top:10px"><button class="primary" id="b-look">Look up with Google</button></div>
+    </form>${picks}</div>`;
+  if (!d) return add + '<div class="card empty"><span class="spin"></span> Loading addresses…</div>';
+  const items = d.items.length ? d.items.map(a => {
+    const confirming = S.confirm === 'rm:' + a.id;
+    return `<div class="card addr">
+      <div class="pct ${cls(a)}">${a.pct == null ? '–' : a.pct + '%'}<small>${esc(a.status)}</small></div>
+      <div>
+        <div class="t">${esc(a.name || a.address)}</div>
+        ${a.name ? `<div class="mute">${esc(a.address)}</div>` : ''}
+        ${a.exact ? '' : '<span class="badge b-warn" style="margin:4px 0 0">Approximate location</span>'}
+        ${a.pct != null && a.nearest && a.nearest !== 'None nearby' ? `<div class="facts">
+          <div><b>Nearest outage</b>${esc(a.nearest)}</div><div><b>Customers out</b>${esc(a.customers)}</div>
+          <div><b>Cause</b>${esc(a.cause || '—')}</div><div><b>Crew</b>${esc(a.crew || '—')}</div>
+          <div><b>Est. restoration</b>${esc(a.etr || '—')}</div></div>` : `<div class="small mute" style="margin-top:6px">${a.pct == null ? 'First check is on its way.' : 'No JCP&L outage reported nearby.'}</div>`}
+        <div class="small mute" style="margin-top:6px">Checked ${esc(a.checked || '—')}${a.addedBy ? ' · added by ' + esc(a.addedBy) : ''}</div>
+        <div class="acts">
+          <button data-rename="${esc(a.id)}">Rename</button>
+          ${confirming ? `<button class="danger" data-rm2="${esc(a.id)}">Yes, stop watching</button><button data-cancel="1">Keep</button>` : `<button class="danger" data-rm="${esc(a.id)}">Remove</button>`}
+        </div>
+      </div></div>`;
+  }).join('') : '<div class="card empty">No addresses yet. Add the first one above.</div>';
+  return `<div class="top"><div class="small mute">${d.lastRun ? 'Last check ' + esc(d.lastRun) + ' · checks every 5 minutes' : 'Waiting for the first check'}
+      ${d.lastError ? `<div class="msg err" style="margin:6px 0 0">Last check failed: ${esc(d.lastError)}</div>` : ''}</div>
+      <button id="b-check">Check now</button></div>${items}${add}`;
+}
+function bindAddresses(){
+  const fl = $('#f-look');
+  if (fl) fl.onsubmit = e => { e.preventDefault();
+    const q = $('#a-q').value.trim(), name = $('#a-name').value.trim();
+    run($('#b-look'), async () => { const r = await call('lookupAddress', { q }); S.lookup = { q, name, id: r.id, results: r.results }; render(); });
+  };
+  const ba = $('#b-add');
+  if (ba) ba.onclick = () => {
+    const p = document.querySelector('input[name=pick]:checked');
+    if (!p) return note('Pick one of the addresses Google found.', 'err');
+    const name = $('#a-name').value.trim();
+    run(ba, async () => { S.data.addresses = await call('addAddress', { lookupId: S.lookup.id, index: Number(p.value), name }); S.lookup = null; flash = { text: 'Address added and checked.', kind: 'ok' }; render(); });
+  };
+  const bc = $('#b-cancel'); if (bc) bc.onclick = () => { S.lookup = null; render(); };
+  const ck = $('#b-check'); if (ck) ck.onclick = () => run(ck, async () => { S.data.addresses = await call('checkNow'); flash = { text: 'Checked just now.', kind: 'ok' }; render(); });
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { S.confirm = 'rm:' + b.dataset.rm; render(); });
+  document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
+  document.querySelectorAll('[data-rm2]').forEach(b => b.onclick = () => run(b, async () => { S.data.addresses = await call('removeAddress', { id: b.dataset.rm2 }); S.confirm = null; render(); }));
+  document.querySelectorAll('[data-rename]').forEach(b => b.onclick = () => {
+    const a = S.data.addresses.items.find(x => x.id === b.dataset.rename);
+    const box = b.closest('.acts');
+    box.innerHTML = `<input id="rn" value="${esc(a.name)}" placeholder="Name" style="flex:1 1 160px;min-height:38px"><button class="primary" id="rn-save">Save</button><button id="rn-x">Cancel</button>`;
+    $('#rn').focus();
+    $('#rn-x').onclick = () => render();
+    $('#rn-save').onclick = () => run($('#rn-save'), async () => { S.data.addresses = await call('renameAddress', { id: a.id, name: $('#rn').value }); render(); });
+  });
+}
+
+// ---------------- alert list ----------------
+function alertsView(){
+  const list = S.data.recipients;
+  const rows = !list ? '<div class="empty"><span class="spin"></span></div>' : list.length ? list.map(r => `
+    <div class="item"><div class="grow"><b>${esc(r.name || r.email)}</b>${r.name ? `<div class="small mute">${esc(r.email)}</div>` : ''}</div>
+      <label class="small" style="margin:0;display:flex;align-items:center;gap:6px"><input type="checkbox" data-active="${esc(r.email)}" ${r.active?'checked':''} style="width:20px;min-height:20px"> Gets alerts</label>
+      <button class="danger" data-rrm="${esc(r.email)}">Remove</button></div>`).join('') : '<div class="empty">No one gets alerts yet.</div>';
+  return `<div class="card"><div class="top"><h2 style="margin:0">Who gets alerts</h2><button id="b-test">Send test alert</button></div>
+    <p class="small mute" style="margin-top:0">These emails get "power likely out" and "restored" alerts for every watched address. They don't need a login.</p>
+    <div class="list">${rows}</div></div>
+    <div class="card"><h2>Add an email</h2><form id="f-rec"><div class="row">
+      <div><label for="r-email">Email</label><input id="r-email" type="email" required></div>
+      <div><label for="r-name">Name <span class="mute small">(optional)</span></label><input id="r-name"></div></div>
+      <div style="margin-top:10px"><button class="primary" id="b-rec">Add to alert list</button></div></form></div>`;
+}
+function bindAlerts(){
+  const f = $('#f-rec'); if (f) f.onsubmit = e => { e.preventDefault(); run($('#b-rec'), async () => { S.data.recipients = await call('addRecipient', { email: $('#r-email').value, name: $('#r-name').value }); flash = { text: 'Added.', kind: 'ok' }; render(); }); };
+  document.querySelectorAll('[data-active]').forEach(c => c.onchange = () => run(null, async () => { S.data.recipients = await call('setRecipient', { email: c.dataset.active, active: c.checked }); render(); }));
+  document.querySelectorAll('[data-rrm]').forEach(b => b.onclick = () => run(b, async () => { S.data.recipients = await call('removeRecipient', { email: b.dataset.rrm }); render(); }));
+  const t = $('#b-test'); if (t) t.onclick = () => run(t, async () => { const r = await call('testAlert'); note('Test alert sent to ' + r.sent + ' email' + (r.sent>1?'s':'') + '.', 'ok'); });
+}
+
+// ---------------- users ----------------
+function usersView(){
+  const list = S.data.users;
+  const meEmail = S.me.email;
+  const item = u => {
+    const self = u.email === meEmail;
+    const head = `<div class="grow"><b>${esc(u.name || u.email)}</b>${self ? ' <span class="badge b-ok">You</span>' : ''}<div class="small mute">${esc(u.email)}</div>
+      <div class="small mute">${u.status === 'pending' ? 'Asked ' + esc(u.requested) : 'Last login: ' + esc(u.lastLogin || 'never')}${u.devices ? ' · logged in on ' + u.devices + ' device' + (u.devices>1?'s':'') : ''}</div></div>`;
+    if (u.status === 'pending') return `<div class="item">${head}<button class="primary" data-approve="${esc(u.email)}">Approve</button><button class="danger" data-block="${esc(u.email)}">Block</button></div>`;
+    const confirming = S.confirm === 'urm:' + u.email;
+    return `<div class="item">${head}
+      <select data-role="${esc(u.email)}" ${self?'disabled':''} aria-label="Role"><option value="user" ${u.role==='user'?'selected':''}>User</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select>
+      <select data-status="${esc(u.email)}" ${self?'disabled':''} aria-label="Access"><option value="approved" ${u.status==='approved'?'selected':''}>Allowed</option><option value="blocked" ${u.status==='blocked'?'selected':''}>Blocked</option></select>
+      ${u.devices && !self ? `<button data-signout="${esc(u.email)}">Log out everywhere</button>` : ''}
+      ${self ? '' : confirming ? `<button class="danger" data-urm2="${esc(u.email)}">Yes, remove</button><button data-cancel="1">Keep</button>` : `<button class="danger" data-urm="${esc(u.email)}">Remove</button>`}</div>`;
+  };
+  const pend = list ? list.filter(u => u.status === 'pending') : [];
+  const rest = list ? list.filter(u => u.status !== 'pending') : [];
+  return `${pend.length ? `<div class="card"><h2>Waiting for approval</h2><div class="list">${pend.map(item).join('')}</div></div>` : ''}
+    <div class="card"><h2>People who can log in</h2>
+      <p class="small mute" style="margin-top:0">Users can see and manage addresses. Admins can also manage users, the alert list and settings. A login lasts 90 days on each device and renews while it's used.</p>
+      <div class="list">${list ? rest.map(item).join('') || '<div class="empty">No users yet.</div>' : '<div class="empty"><span class="spin"></span></div>'}</div></div>
+    <div class="card"><h2>Add a person</h2><form id="f-user"><div class="row">
+      <div><label for="u-email">Email</label><input id="u-email" type="email" required></div>
+      <div><label for="u-name">Name</label><input id="u-name"></div>
+      <div style="flex:0 0 130px"><label for="u-role">Role</label><select id="u-role"><option value="user">User</option><option value="admin">Admin</option></select></div></div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="u-notify" checked style="width:20px;min-height:20px"> Email them the link</label>
+      <div style="margin-top:10px"><button class="primary" id="b-user">Add person</button></div></form></div>`;
+}
+function bindUsers(){
+  const upd = (b, args) => run(b, async () => { S.data.users = await call('setUser', args); S.confirm = null; render(); });
+  document.querySelectorAll('[data-approve]').forEach(b => b.onclick = () => upd(b, { email: b.dataset.approve, status: 'approved' }));
+  document.querySelectorAll('[data-block]').forEach(b => b.onclick = () => upd(b, { email: b.dataset.block, status: 'blocked' }));
+  document.querySelectorAll('[data-role]').forEach(s => s.onchange = () => upd(null, { email: s.dataset.role, role: s.value }));
+  document.querySelectorAll('[data-status]').forEach(s => s.onchange = () => upd(null, { email: s.dataset.status, status: s.value }));
+  document.querySelectorAll('[data-signout]').forEach(b => b.onclick = () => run(b, async () => { S.data.users = await call('signOutUser', { email: b.dataset.signout }); flash = { text: 'Logged out of all devices.', kind: 'ok' }; render(); }));
+  document.querySelectorAll('[data-urm]').forEach(b => b.onclick = () => { S.confirm = 'urm:' + b.dataset.urm; render(); });
+  document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
+  document.querySelectorAll('[data-urm2]').forEach(b => b.onclick = () => run(b, async () => { S.data.users = await call('removeUser', { email: b.dataset.urm2 }); S.confirm = null; render(); }));
+  const f = $('#f-user'); if (f) f.onsubmit = e => { e.preventDefault(); run($('#b-user'), async () => {
+    S.data.users = await call('addUser', { email: $('#u-email').value, name: $('#u-name').value, role: $('#u-role').value, notify: $('#u-notify').checked });
+    flash = { text: 'Added. They can log in now.', kind: 'ok' }; render(); }); };
+}
+
+// ---------------- login log ----------------
+function activityView(){
+  const l = S.data.log;
+  if (!l) return '<div class="card empty"><span class="spin"></span></div>';
+  return `<div class="card"><h2>Login log</h2><p class="small mute" style="margin-top:0">Latest first. Shows PINs sent, logins, wrong PINs, access requests and admin changes.</p>
+    ${l.length ? `<div class="scroll"><table><thead><tr><th>Time</th><th>Email</th><th>What happened</th><th>Device</th></tr></thead><tbody>
+    ${l.map(r => `<tr><td style="white-space:nowrap">${esc(r.time)}</td><td>${esc(r.email)}</td><td>${esc(r.event)}</td><td class="mute">${esc(r.device)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nothing yet.</div>'}</div>`;
+}
+
+// ---------------- settings ----------------
+function settingsView(){
+  const s = S.data.settings;
+  if (!s) return '<div class="card empty"><span class="spin"></span></div>';
+  return `<div class="card"><h2>Alert settings</h2><form id="f-set">
+    <div class="row">
+      <div><label for="s-alert">Alert at (%)</label><input id="s-alert" type="number" min="1" max="100" value="${esc(s.alertAt)}"></div>
+      <div><label for="s-clear">"Restored" below (%)</label><input id="s-clear" type="number" min="0" max="99" value="${esc(s.clearAt)}"></div>
+    </div>
+    <div class="row">
+      <div><label for="s-reach">Outage reach factor</label><input id="s-reach" type="number" min="5" max="1000" value="${esc(s.reach)}"></div>
+      <div><label for="s-min">Minimum reach (metres)</label><input id="s-min" type="number" min="10" max="5000" value="${esc(s.minReach)}"></div>
+    </div>
+    <p class="small mute">Reach: an outage counts out to about factor × √(customers out) metres. At 60, a small outage reaches about 260 m and a 2,000-customer outage about 2.7 km. Raise it if alerts come too late, lower it if they're too jumpy.</p>
+    <button class="primary" id="b-set">Save settings</button></form></div>
+    <div class="card"><h2>System</h2>
+      <p>Last check: <b>${esc(s.lastRun || 'not yet')}</b></p>
+      ${s.lastError ? `<div class="msg err">${esc(s.lastError)}</div>` : ''}
+      <details><summary>Recent log (${s.errors.length})</summary><div class="scroll"><table><tbody>${s.errors.map(e => `<tr><td style="white-space:nowrap">${esc(e.time)}</td><td>${esc(e.msg)}</td></tr>`).join('')}</tbody></table></div></details></div>`;
+}
+function bindSettings(){
+  const f = $('#f-set'); if (f) f.onsubmit = e => { e.preventDefault(); run($('#b-set'), async () => {
+    S.data.settings = await call('saveSettings', { alertAt: $('#s-alert').value, clearAt: $('#s-clear').value, reach: $('#s-reach').value, minReach: $('#s-min').value });
+    flash = { text: 'Saved.', kind: 'ok' }; render(); }); };
+}
+
+// ---------------- start ----------------
+async function start(){
+  if (!S.token) return render();
+  try { S.me = await call('whoami'); render(); load('addresses'); }
+  catch(e){ if (!S.me) render(); }
+}
+setInterval(() => { if (S.me && S.view === 'addresses' && !S.busy && !S.lookup && !S.confirm && document.visibilityState === 'visible' && !document.querySelector('#rn')) load('addresses'); }, 60000);
+start();
+}
+</script>
+</body>
+</html>
