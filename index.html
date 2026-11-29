@@ -17,6 +17,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0f1214;--card:#181c1f;--ink:#eef0ec;--mute:#9aa3aa;--line:#2b3136;--teal:#5fc2c0;--teal2:#16302f;
 --out:#ff7466;--outbg:#3a1714;--pos:#f0b04f;--posbg:#33260f;--on:#5fd38a;--onbg:#13301d}}
 *{box-sizing:border-box;min-width:0}
+html,body{overflow-x:clip;max-width:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:860px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) 60px}
 h1{font-size:24px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
@@ -27,6 +28,7 @@ header .who{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:
 .bolt{width:34px;height:34px;border-radius:10px;background:var(--teal);display:grid;place-items:center;flex:none}
 nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
 nav button{flex:none}
+nav .ico{display:none}nav .short{display:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
 button,.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
 button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -54,7 +56,12 @@ label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .acts button{min-height:38px;padding:6px 12px;font-size:14px}
 .pick{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer}
-.pick input{width:auto;min-height:0;margin-right:8px}
+.pick{display:flex;gap:10px;align-items:flex-start}
+.pick input{width:22px;height:22px;min-height:0;margin:1px 0 0;flex:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.loglist .item{align-items:flex-start}
+.loglist .when{font-size:13px;color:var(--mute);white-space:nowrap}
 .badge{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:6px}
 .b-ok{background:var(--onbg);color:var(--on)}.b-warn{background:var(--posbg);color:var(--pos)}.b-bad{background:var(--outbg);color:var(--out)}
 .list .item{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -67,6 +74,10 @@ td,th{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-
 th{font-size:12px;color:var(--mute);border-top:0}
 .scroll{overflow-x:auto}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.top>.small{flex:1 1 0}
+@media(max-width:600px){.wide{display:none}}
+.addbtn{width:100%;margin-bottom:12px}
+.top button{min-height:40px;padding:8px 14px}
 .empty{text-align:center;padding:26px 10px;color:var(--mute)}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -93,7 +104,7 @@ th{font-size:12px;color:var(--mute);border-top:0}
 .mapbar input{width:20px;height:20px;min-height:0}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
-.pin{border-radius:999px;color:#fff;font:800 12px/1 Manrope,sans-serif;padding:5px 7px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+.apin{border-radius:999px;color:#fff;font:800 12px/1 Manrope,sans-serif;padding:5px 7px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
 .leaflet-popup-content{font:14px/1.45 Manrope,system-ui,sans-serif;margin:12px 14px}
 .leaflet-popup-content b{font-weight:800}
 @media(prefers-color-scheme:dark){.leaflet-tile-pane{filter:brightness(.75) contrast(1.1)}}
@@ -107,12 +118,22 @@ th{font-size:12px;color:var(--mute);border-top:0}
   .facts{grid-template-columns:1fr 1fr}
   .acts button{flex:1 1 auto}
   .row>*{flex-basis:100%}.row>button{flex:1 1 auto}
-  #map{height:calc(100dvh - 230px)}
+  #map{height:calc(100dvh - 300px)}
+  /* bottom tab bar */
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);border-top:1px solid var(--line);
+      display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;padding:4px 2px calc(4px + env(safe-area-inset-bottom));overflow:visible}
+  nav button.tab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px;padding:4px 2px;font-size:11px;font-weight:700;border:0;border-radius:10px;background:transparent}
+  nav button.tab.on{background:var(--teal2);color:var(--teal)}
+  nav .ico{display:block}
+  nav .full{display:none}nav .short{display:inline}
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   table.stack thead{display:none}
   table.stack tr{display:grid;padding:8px 0;border-top:1px solid var(--line)}
   table.stack td{border:0;padding:2px 0}
   table.stack td::before{content:attr(data-l)': ';color:var(--mute);font-size:12px;font-weight:700}
   .list .item{gap:8px}.list select{flex:1 1 40%}
+  .ctrls{flex:1 1 100%}.ctrls>*{flex:1 1 0}
+  .loglist .item{flex-wrap:nowrap}
 }
 </style>
 </head>
@@ -238,10 +259,18 @@ function checkPin(btn){
 }
 
 // ---------------- shell ----------------
-const VIEWS = [['addresses','Addresses'],['map','Map'],['alerts','Alert list',1],['users','Users',1],['activity','Login log',1],['settings','Settings',1]];
+const VIEWS = [['addresses','Addresses',0,'Places'],['map','Map',0,'Map'],['alerts','Alert list',1,'Alerts'],['users','Users',1,'Users'],['activity','Login log',1,'Log'],['settings','Settings',1,'Settings']];
+const ICONS = {
+  addresses: 'M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z',
+  map: 'M9 3 3 5v16l6-2 6 2 6-2V3l-6 2-6-2zm0 2.2 6 2v11.6l-6-2V5.2z',
+  alerts: 'M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 0 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z',
+  users: 'M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1a4.6 4.6 0 0 1 2 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z',
+  activity: 'M4 4h16v2H4zm0 5h16v2H4zm0 5h10v2H4zm0 5h10v2H4z',
+  settings: 'M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 3.5-3.5 3.5 3.5 0 0 1-3.5 3.5z'
+};
 function shell(inner){
   const admin = S.me && S.me.role === 'admin';
-  const tabs = VIEWS.filter(v => !v[2] || admin).map(v => `<button class="tab ${S.view===v[0]?'on':''}" data-view="${v[0]}">${v[1]}</button>`).join('');
+  const tabs = VIEWS.filter(v => !v[2] || admin).map(v => `<button class="tab ${S.view===v[0]?'on':''}" data-view="${v[0]}"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${ICONS[v[0]]}"/></svg><span class="full">${v[1]}</span><span class="short">${v[3]}</span></button>`).join('');
   const pending = (S.data.users || []).filter(u => u.status === 'pending').length;
   return `<div class="bar" id="bar"><header><div class="bolt">${boltSvg()}</div><h1>Outage Watch</h1>
     <div class="who"><span class="mute nm">${esc(S.me.name || S.me.email)}</span><button id="b-out" class="tab">Log out</button></div></header>
@@ -281,13 +310,13 @@ function addressesView(){
   const d = S.data.addresses;
   const lk = S.lookup;
   const picks = lk && lk.results ? (lk.results.length ? lk.results.map(r => `
-      <label class="pick"><input type="radio" name="pick" value="${r.i}" ${lk.results.length===1?'checked':''}>${esc(r.address)}
-        ${r.exact ? '<span class="badge b-ok">Exact address</span>' : '<span class="badge b-warn">Approximate</span>'}
-        ${r.nj ? '' : '<span class="badge b-bad">Not in NJ</span>'}${r.partial ? '<span class="badge b-warn">Partial match</span>' : ''}</label>`).join('')
+      <label class="pick"><input type="radio" name="pick" value="${r.i}" ${lk.results.length===1?'checked':''}><span>${esc(r.address)}<br>
+        ${r.exact ? '<span class="badge b-ok" style="margin:4px 4px 0 0">Exact address</span>' : '<span class="badge b-warn" style="margin:4px 4px 0 0">Approximate</span>'}${r.nj ? '' : '<span class="badge b-bad" style="margin:4px 4px 0 0">Not in NJ</span>'}${r.partial ? '<span class="badge b-warn" style="margin:4px 4px 0 0">Partial match</span>' : ''}</span></label>`).join('')
       + `<p class="small mute">Pick the right one. "Approximate" means Google matched a street or town, not a house, so the score will be rough. JCP&amp;L only covers New Jersey.</p>
          <div class="row"><button class="primary" id="b-add">Add address</button><button class="tab" id="b-cancel">Cancel</button></div>`
       : `<div class="msg err">Google couldn't find that address. Check the spelling and include the town.</div>`) : '';
-  const add = `<div class="card"><h2>Watch an address</h2>
+  const showAdd = S.adding || !!lk || (d && !d.items.length);
+  const add = !showAdd ? '<button class="primary addbtn" id="b-new">+ Add an address</button>' : `<div class="card"><div class="top" style="margin:0"><h2 style="margin:0">Watch an address</h2>${d && d.items.length ? '<button class="tab" id="b-close">Close</button>' : ''}</div>
     <form id="f-look">
       <div class="row">
         <div><label for="a-name">Name <span class="mute small">(optional)</span></label><input id="a-name" placeholder="e.g. Office" value="${esc(lk ? lk.name : '')}"></div>
@@ -296,7 +325,9 @@ function addressesView(){
       <div style="margin-top:10px"><button class="primary" id="b-look">Look up with Google</button></div>
     </form>${picks}</div>`;
   if (!d) return add + '<div class="card empty"><span class="spin"></span> Loading addresses…</div>';
-  const items = d.items.length ? d.items.map(a => {
+  const rank = a => a.status === 'Likely out' ? 0 : a.status === 'Possible' ? 1 : a.pct == null ? 2 : 3;
+  const sorted = d.items.slice().sort((x, y) => rank(x) - rank(y) || (y.pct || 0) - (x.pct || 0));
+  const items = sorted.length ? sorted.map(a => {
     const confirming = S.confirm === 'rm:' + a.id;
     return `<div class="card addr">
       <div class="pct ${cls(a)}">${a.pct == null ? '–' : a.pct + '%'}<small>${esc(a.status)}</small></div>
@@ -316,10 +347,10 @@ function addressesView(){
           ${confirming ? `<button class="danger" data-rm2="${esc(a.id)}">Yes, stop watching</button><button data-cancel="1">Keep</button>` : `<button class="danger" data-rm="${esc(a.id)}">Remove</button>`}
         </div>`}
       </div></div>`;
-  }).join('') : '<div class="card empty">No addresses yet. Add the first one above.</div>';
-  return `<div class="top"><div class="small mute">${d.lastRun ? 'Last check ' + esc(d.lastRun) + ' · checks every 5 minutes' : 'Waiting for the first check'}
+  }).join('') : '';
+  return `<div class="top"><div class="small mute">${d.lastRun ? 'Checked ' + esc(d.lastRun) + '<span class="wide"> · every 5 min</span>' : 'Waiting for the first check'}
       ${d.lastError ? `<div class="msg err" style="margin:6px 0 0">Last check failed: ${esc(d.lastError)}</div>` : ''}</div>
-      <button id="b-check">Check now</button></div>${items}${add}`;
+      <button id="b-check">Check now</button></div>${add}${items}`;
 }
 function bindAddresses(){
   const fl = $('#f-look');
@@ -332,9 +363,11 @@ function bindAddresses(){
     const p = document.querySelector('input[name=pick]:checked');
     if (!p) return note('Pick one of the addresses Google found.', 'err');
     const name = $('#a-name').value.trim();
-    run(ba, async () => { S.data.addresses = await call('addAddress', { lookupId: S.lookup.id, index: Number(p.value), name }); S.lookup = null; flash = { text: 'Address added and checked.', kind: 'ok' }; render(); });
+    run(ba, async () => { S.data.addresses = await call('addAddress', { lookupId: S.lookup.id, index: Number(p.value), name }); S.lookup = null; S.adding = false; flash = { text: 'Address added and checked.', kind: 'ok' }; render(); window.scrollTo(0, 0); });
   };
-  const bc = $('#b-cancel'); if (bc) bc.onclick = () => { S.lookup = null; render(); };
+  const bc = $('#b-cancel'); if (bc) bc.onclick = () => { S.lookup = null; S.adding = false; render(); };
+  const bn = $('#b-new'); if (bn) bn.onclick = () => { S.adding = true; render(); const q = $('#a-q'); if (q) q.focus(); };
+  const bx = $('#b-close'); if (bx) bx.onclick = () => { S.adding = false; S.lookup = null; render(); };
   const ck = $('#b-check'); if (ck) ck.onclick = () => run(ck, async () => { S.data.addresses = await call('checkNow'); flash = { text: 'Checked just now.', kind: 'ok' }; render(); });
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { S.confirm = 'rm:' + b.dataset.rm; render(); });
   document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
@@ -442,7 +475,7 @@ function drawAddresses(){
   S.addrLayer.clearLayers();
   ((S.data.addresses || {}).items || []).forEach(a => {
     if (!isFinite(a.lat) || !isFinite(a.lng)) return;
-    const icon = L.divIcon({ className: '', html: `<span class="pin" style="background:${pinColor(a)}">${a.pct == null ? '–' : a.pct + '%'}</span>`, iconSize: [0, 0] });
+    const icon = L.divIcon({ className: '', html: `<span class="apin" style="background:${pinColor(a)}">${a.pct == null ? '–' : a.pct + '%'}</span>`, iconSize: [0, 0] });
     L.marker([a.lat, a.lng], { icon, zIndexOffset: 1000 }).bindPopup(`<b>${esc(a.name || a.address)}</b>${a.name ? '<br>' + esc(a.address) : ''}<br>${a.pct == null ? 'Not checked yet' : a.pct + '% · ' + esc(a.status)}${a.nearest && a.nearest !== 'None nearby' ? '<br>Nearest outage: ' + esc(a.nearest) : ''}`).addTo(S.addrLayer);
   });
 }
@@ -469,8 +502,8 @@ function alertsView(){
   const list = S.data.recipients;
   const rows = !list ? '<div class="empty"><span class="spin"></span></div>' : list.length ? list.map(r => `
     <div class="item"><div class="grow"><b>${esc(r.name || r.email)}</b>${r.name ? `<div class="small mute">${esc(r.email)}</div>` : ''}</div>
-      <label class="small" style="margin:0;display:flex;align-items:center;gap:6px"><input type="checkbox" data-active="${esc(r.email)}" ${r.active?'checked':''} style="width:20px;min-height:20px"> Gets alerts</label>
-      <button class="danger" data-rrm="${esc(r.email)}">Remove</button></div>`).join('') : '<div class="empty">No one gets alerts yet.</div>';
+      <div class="ctrls"><label class="small" style="margin:0;display:flex;align-items:center;gap:8px;min-height:38px"><input type="checkbox" data-active="${esc(r.email)}" ${r.active?'checked':''} style="width:22px;height:22px;min-height:0"> Gets alerts</label>
+      <button class="danger" data-rrm="${esc(r.email)}" style="flex:0 0 auto">Remove</button></div></div>`).join('') : '<div class="empty">No one gets alerts yet.</div>';
   return `<div class="card"><div class="top"><h2 style="margin:0">Who gets alerts</h2><button id="b-test">Send test alert</button></div>
     <p class="small mute" style="margin-top:0">These emails get "power likely out" and "restored" alerts for every watched address. They don't need a login.</p>
     <div class="list">${rows}</div></div>
@@ -494,13 +527,13 @@ function usersView(){
     const self = u.email === meEmail;
     const head = `<div class="grow"><b>${esc(u.name || u.email)}</b>${self ? ' <span class="badge b-ok">You</span>' : ''}<div class="small mute">${esc(u.email)}</div>
       <div class="small mute">${u.status === 'pending' ? 'Asked ' + esc(u.requested) : 'Last login: ' + esc(u.lastLogin || 'never')}${u.devices ? ' · logged in on ' + u.devices + ' device' + (u.devices>1?'s':'') : ''}</div></div>`;
-    if (u.status === 'pending') return `<div class="item">${head}<button class="primary" data-approve="${esc(u.email)}">Approve</button><button class="danger" data-block="${esc(u.email)}">Block</button></div>`;
+    if (u.status === 'pending') return `<div class="item">${head}<div class="ctrls"><button class="primary" data-approve="${esc(u.email)}">Approve</button><button class="danger" data-block="${esc(u.email)}">Block</button></div></div>`;
     const confirming = S.confirm === 'urm:' + u.email;
-    return `<div class="item">${head}
+    return `<div class="item">${head}<div class="ctrls">
       <select data-role="${esc(u.email)}" ${self?'disabled':''} aria-label="Role"><option value="user" ${u.role==='user'?'selected':''}>User</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select>
       <select data-status="${esc(u.email)}" ${self?'disabled':''} aria-label="Access"><option value="approved" ${u.status==='approved'?'selected':''}>Allowed</option><option value="blocked" ${u.status==='blocked'?'selected':''}>Blocked</option></select>
       ${u.devices && !self ? `<button data-signout="${esc(u.email)}">Log out everywhere</button>` : ''}
-      ${self ? '' : confirming ? `<button class="danger" data-urm2="${esc(u.email)}">Yes, remove</button><button data-cancel="1">Keep</button>` : `<button class="danger" data-urm="${esc(u.email)}">Remove</button>`}</div>`;
+      ${self ? '' : confirming ? `<button class="danger" data-urm2="${esc(u.email)}">Yes, remove</button><button data-cancel="1">Keep</button>` : `<button class="danger" data-urm="${esc(u.email)}">Remove</button>`}</div></div>`;
   };
   const pend = list ? list.filter(u => u.status === 'pending') : [];
   const rest = list ? list.filter(u => u.status !== 'pending') : [];
@@ -535,8 +568,7 @@ function activityView(){
   const l = S.data.log;
   if (!l) return '<div class="card empty"><span class="spin"></span></div>';
   return `<div class="card"><h2>Login log</h2><p class="small mute" style="margin-top:0">Latest first. Shows PINs sent, logins, wrong PINs, access requests and admin changes.</p>
-    ${l.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Email</th><th>What happened</th><th>Device</th></tr></thead><tbody>
-    ${l.map(r => `<tr><td data-l="Time" style="white-space:nowrap">${esc(r.time)}</td><td data-l="Email">${esc(r.email)}</td><td data-l="What">${esc(r.event)}</td><td data-l="Device" class="mute">${esc(r.device)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nothing yet.</div>'}</div>`;
+    ${l.length ? `<div class="list loglist">${l.map(r => `<div class="item"><div class="grow"><b>${esc(r.event)}</b><div class="small mute">${esc(r.email)}${r.device ? ' · ' + esc(r.device) : ''}</div></div><div class="when">${esc(r.time.replace(/^(\w{3} \d+), \d{4}/, '$1'))}</div></div>`).join('')}</div>` : '<div class="empty">Nothing yet.</div>'}</div>`;
 }
 
 // ---------------- settings ----------------
@@ -544,13 +576,13 @@ function settingsView(){
   const s = S.data.settings;
   if (!s) return '<div class="card empty"><span class="spin"></span></div>';
   return `<div class="card"><h2>Alert settings</h2><form id="f-set">
-    <div class="row">
+    <div class="pair">
       <div><label for="s-alert">Alert at (%)</label><input id="s-alert" type="number" min="1" max="100" value="${esc(s.alertAt)}"></div>
-      <div><label for="s-clear">"Restored" below (%)</label><input id="s-clear" type="number" min="0" max="99" value="${esc(s.clearAt)}"></div>
+      <div><label for="s-clear">Restored below (%)</label><input id="s-clear" type="number" min="0" max="99" value="${esc(s.clearAt)}"></div>
     </div>
-    <div class="row">
-      <div><label for="s-reach">Outage reach factor</label><input id="s-reach" type="number" min="5" max="1000" value="${esc(s.reach)}"></div>
-      <div><label for="s-min">Minimum reach (metres)</label><input id="s-min" type="number" min="10" max="5000" value="${esc(s.minReach)}"></div>
+    <div class="pair">
+      <div><label for="s-reach">Reach factor</label><input id="s-reach" type="number" min="5" max="1000" value="${esc(s.reach)}"></div>
+      <div><label for="s-min">Min. reach (m)</label><input id="s-min" type="number" min="10" max="5000" value="${esc(s.minReach)}"></div>
     </div>
     <p class="small mute">Reach: an outage counts out to about factor × √(customers out) metres. At 60, a small outage reaches about 260 m and a 2,000-customer outage about 2.7 km. Raise it if alerts come too late, lower it if they're too jumpy.</p>
     <button class="primary" id="b-set">Save settings</button></form></div>

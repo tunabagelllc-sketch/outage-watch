@@ -79,7 +79,7 @@ function lastPin(to) { return env.mails.filter(m => m.to === to).pop().subject.m
   console.log('stays logged in');
   p = page({ ow_token: token });
   await wait(120);
-  ok(/Watch an address/.test(text(p)), 'reopening the page skips login');
+  ok(/Check now/.test(text(p)), 'reopening the page skips login');
 
   console.log('add address');
   $(p, '#a-name').value = 'Office';
@@ -221,7 +221,7 @@ function lastPin(to) { return env.mails.filter(m => m.to === to).pop().subject.m
     await submit(P, '#f-email'); await wait(60);
     $(P, '#pin').value = lastPin('tunabagelllc@gmail.com');
     await submit(P, '#f-pin'); await wait(150);
-    ok(/Watch an address/.test(text(P)), 'logged in through the JSON API');
+    ok(/Check now/.test(text(P)), 'logged in through the JSON API');
     ok(hits.length && hits.every(h => h.url.startsWith('https://script.google.com/macros/s/') && h.opts.credentials === 'omit'), 'calls go to the web app without Google cookies');
   }
 
