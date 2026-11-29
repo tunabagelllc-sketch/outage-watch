@@ -114,6 +114,15 @@ th{font-size:12px;color:var(--mute);border-top:0}
 </head>
 <body>
 <div class="wrap" id="app"><p class="mute">Loading…</p></div>
+<script>
+window.onerror = function (m, src, line, col, e) {
+  var msg = String(m) + ' @' + line + ':' + col + (e && e.stack ? ' | ' + String(e.stack).slice(0, 300) : '');
+  try { google.script.run.api('clientError', { msg: msg, ua: navigator.userAgent }); } catch (x) {}
+  var el = document.getElementById('app');
+  if (el && /Loading/.test(el.textContent)) el.innerHTML = '<p style="color:#c4291c">Something went wrong loading the page. Details were sent to the admin log.</p>';
+};
+window.addEventListener('unhandledrejection', function (ev) { window.onerror('Unhandled: ' + (ev.reason && ev.reason.message || ev.reason), '', 0, 0, ev.reason); });
+</script>
 
 <script>
 {

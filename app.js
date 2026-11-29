@@ -754,7 +754,14 @@ var App = (function () {
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
   }
 
-  var PUBLIC = { requestPin: requestPin, verifyPin: verifyPin };
+  function clientError(a) {
+    var c = cache_(), n = Number(c.get('cerr') || 0);
+    if (n > 30) return false;                       // don't let a broken page flood the log
+    c.put('cerr', String(n + 1), 600);
+    logError('Page error: ' + String(a.msg || '').slice(0, 600) + ' | ' + String(a.ua || '').slice(0, 120));
+    return true;
+  }
+  var PUBLIC = { requestPin: requestPin, verifyPin: verifyPin, clientError: clientError };
   var USER = { whoami: whoami, logout: logout, listAddresses: listAddresses, lookupAddress: lookupAddress,
                addAddress: addAddress, renameAddress: renameAddress, removeAddress: removeAddress, checkNow: checkNow,
                alertOptions: alertOptions, setAddressAlerts: setAddressAlerts, mapData: mapData };
