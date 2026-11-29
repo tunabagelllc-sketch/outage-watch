@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5d63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Outage Watch">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http:%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%225%22 fill=%22%230b5d63%22%2F%3E%3Cpath d=%22M13 3 5 14h6l-1 7 8-11h-6z%22 fill=%22%23fff%22%2F%3E%3C%2Fsvg%3E">
+<title>Outage Watch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#14171a;--mute:#5d646b;--line:#dfe2dc;--teal:#0b5d63;--teal2:#e3f0ef;
+--out:#c4291c;--outbg:#fbe7e4;--pos:#a56300;--posbg:#fdf1dc;--on:#1d7a3e;--onbg:#e2f3e7;--r:14px}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1214;--card:#181c1f;--ink:#eef0ec;--mute:#9aa3aa;--line:#2b3136;--teal:#5fc2c0;--teal2:#16302f;
+--out:#ff7466;--outbg:#3a1714;--pos:#f0b04f;--posbg:#33260f;--on:#5fd38a;--onbg:#13301d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) 60px}
+h1{font-size:24px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:18px;margin:0 0 10px;font-weight:800}
+.mute{color:var(--mute)}.small{font-size:13px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0 14px}
+header .who{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:14px}
+.bolt{width:34px;height:34px;border-radius:10px;background:var(--teal);display:grid;place-items:center;flex:none}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+nav button{flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+button,.btn{font:inherit;font-size:15px;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
+button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+@media(prefers-color-scheme:dark){button.primary{color:#062b2c}}
+button.tab{border-color:transparent;background:transparent;color:var(--mute)}
+button.tab.on{background:var(--card);border-color:var(--line);color:var(--ink)}
+button.danger{color:var(--out)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+input,select{font:inherit;font-size:16px;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 180px}.row>button{flex:0 0 auto}.row>.bolt{flex:0 0 auto}
+.msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:15px}
+.msg.err{background:var(--outbg);color:var(--out)}.msg.ok{background:var(--onbg);color:var(--on)}.msg.info{background:var(--teal2);color:var(--teal)}
+.login{max-width:420px;margin:8vh auto 0}
+.pin{font-size:28px;letter-spacing:.4em;text-align:center;font-weight:800}
+.addr{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:start}
+.pct{border-radius:12px;text-align:center;padding:12px 4px;font-weight:800;font-size:28px;line-height:1}
+.pct small{display:block;font-size:12px;font-weight:700;margin-top:6px}
+.s-out{background:var(--outbg);color:var(--out)}.s-pos{background:var(--posbg);color:var(--pos)}.s-on{background:var(--onbg);color:var(--on)}.s-na{background:var(--bg);color:var(--mute)}
+.addr .t{font-weight:800;font-size:17px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;margin-top:8px;font-size:14px}
+.facts b{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.acts button{min-height:38px;padding:6px 12px;font-size:14px}
+.pick{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer}
+.pick input{width:auto;min-height:0;margin-right:8px}
+.badge{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:6px}
+.b-ok{background:var(--onbg);color:var(--on)}.b-warn{background:var(--posbg);color:var(--pos)}.b-bad{background:var(--outbg);color:var(--out)}
+.list .item{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.list .item:first-child{border-top:0}
+.list .grow{flex:1 1 220px}
+.list select{width:auto;min-height:38px;padding:6px 8px;font-size:14px}
+.list button{min-height:38px;padding:6px 12px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);border-top:0}
+.scroll{overflow-x:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.empty{text-align:center;padding:26px 10px;color:var(--mute)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+/* sticky top bar */
+.bar{position:sticky;top:0;z-index:1000;background:var(--bg);margin:0 -16px;padding:0 16px;border-bottom:1px solid transparent}
+.bar.shadow{border-bottom-color:var(--line)}
+/* per-address alerts */
+.alertline{font-size:14px;margin-top:6px}
+.alertline b{color:var(--mute);font-weight:700}
+.ed{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.opt{display:flex;gap:10px;align-items:center;font-weight:700;margin:6px 0;cursor:pointer;min-height:40px}
+.opt input,.ppl input{width:22px;height:22px;min-height:0;flex:none;margin:0}
+.ppl{display:grid;gap:2px;margin:0 0 6px 32px}
+.ppl label{display:flex;gap:10px;align-items:center;font-weight:500;margin:0;min-height:40px;cursor:pointer}
+.ppl .sub{font-size:13px;color:var(--mute)}
+/* map */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips button{flex:none;min-height:38px;padding:6px 14px;font-size:14px;border-radius:999px}
+.chips button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+#map{height:calc(100dvh - 250px);min-height:360px;border-radius:var(--r);border:1px solid var(--line);z-index:0}
+.mapbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:14px;margin:8px 0}
+.mapbar label{display:flex;gap:6px;align-items:center;margin:0;font-weight:700}
+.mapbar input{width:20px;height:20px;min-height:0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.pin{border-radius:999px;color:#fff;font:800 12px/1 Manrope,sans-serif;padding:5px 7px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+.leaflet-popup-content{font:14px/1.45 Manrope,system-ui,sans-serif;margin:12px 14px}
+.leaflet-popup-content b{font-weight:800}
+@media(prefers-color-scheme:dark){.leaflet-tile-pane{filter:brightness(.75) contrast(1.1)}}
+/* phones */
+@media(max-width:600px){
+  .wrap{padding:8px 12px 40px}.bar{margin:0 -12px;padding:0 12px}
+  header{padding:4px 0 8px}header .who .nm{display:none}
+  h1{font-size:20px}.bolt{width:30px;height:30px}
+  .card{padding:14px;border-radius:12px}
+  .addr{grid-template-columns:64px minmax(0,1fr);gap:12px}.pct{font-size:20px;padding:10px 2px}.pct small{font-size:11px}
+  .facts{grid-template-columns:1fr 1fr}
+  .acts button{flex:1 1 auto}
+  .row>*{flex-basis:100%}.row>button{flex:1 1 auto}
+  #map{height:calc(100dvh - 230px)}
+  table.stack thead{display:none}
+  table.stack tr{display:grid;padding:8px 0;border-top:1px solid var(--line)}
+  table.stack td{border:0;padding:2px 0}
+  table.stack td::before{content:attr(data-l)': ';color:var(--mute);font-size:12px;font-weight:700}
+  .list .item{gap:8px}.list select{flex:1 1 40%}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="mute">Loading…</p></div>
+<script>
+window.onerror = function (m, src, line, col, e) {
+  var msg = String(m) + ' @' + line + ':' + col + (e && e.stack ? ' | ' + String(e.stack).slice(0, 300) : '');
+  try {
+    var args = { msg: msg, ua: navigator.userAgent };
+    if (window.google && google.script && google.script.run) google.script.run.api('clientError', args);
+    else fetch('https:\/\/script.google.com/macros/s/AKfycbwURv_G3Dm8iPHhLuDowAtJiP_HjAqMXoqaKK2ZPdRn7548UfpLkVmhTUeljsg2_FLXug/exec?action=clientError&args=' + encodeURIComponent(JSON.stringify(args)), { credentials: 'omit' });
+  } catch (x) {}
+  var el = document.getElementById('app');
+  if (el && /Loading/.test(el.textContent)) el.innerHTML = '<p style="color:#c4291c">Something went wrong loading the page. Details were sent to the admin log.</p>';
+};
+window.addEventListener('unhandledrejection', function (ev) { window.onerror('Unhandled: ' + (ev.reason && ev.reason.message || ev.reason), '', 0, 0, ev.reason); });
+</script>
+
+<script>
+{
+const KEY = 'ow_token';
+const S = { token: get(KEY), me: null, view: 'addresses', data: {}, busy: false, login: { step: 'email', email: get('ow_email') || '', name: '' }, lookup: null, confirm: null, edit: null, map: null };
+
+function get(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
+function set(k,v){ try { v ? localStorage.setItem(k,v) : localStorage.removeItem(k); } catch(e){} }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function device(){ const u = navigator.userAgent; const os = /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Other'; const b = u.includes('Edg/') ? 'Edge' : u.includes('Chrome/') ? 'Chrome' : u.includes('Safari/') ? 'Safari' : u.includes('Firefox/') ? 'Firefox' : 'Browser'; return b + ' on ' + os; }
+const $ = s => document.querySelector(s);
+
+const API = 'https:\/\/script.google.com/macros/s/AKfycbwURv_G3Dm8iPHhLuDowAtJiP_HjAqMXoqaKK2ZPdRn7548UfpLkVmhTUeljsg2_FLXug/exec';
+const IN_GOOGLE = !!(window.google && google.script && google.script.run);
+async function viaFetch(action, args){
+  let r;
+  try {
+    const res = await fetch(API + '?action=' + encodeURIComponent(action) + '&args=' + encodeURIComponent(JSON.stringify(args)), { credentials: 'omit', cache: 'no-store' });
+    r = await res.json();
+  } catch(e){ throw new Error('Connection problem. Check your internet and try again.'); }
+  if (r && r.ok) return r.data;
+  if (r && r.auth) signedOut();
+  throw new Error(r ? r.error : 'No answer from the server.');
+}
+function call(action, args){
+  const full = Object.assign({}, args || {}, { token: S.token, device: device() });
+  if (!IN_GOOGLE) return viaFetch(action, full);
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(r => {
+        if (r && r.ok) return resolve(r.data);
+        if (r && r.auth) { signedOut(); }
+        reject(new Error(r ? r.error : 'No answer from the server.'));
+      })
+      .withFailureHandler(e => reject(new Error(e && e.message ? e.message : 'Connection problem. Try again.')))
+      .api(action, full);
+  });
+}
+function signedOut(){ S.token = ''; S.me = null; set(KEY, ''); S.login.step = 'email'; render(); }
+
+let flash = null;
+function note(text, kind){ flash = { text, kind: kind || 'info' }; render(); }
+function noteHtml(){ if (!flash) return ''; const f = flash; flash = null; return `<div class="msg ${f.kind}" role="status">${esc(f.text)}</div>`; }
+
+async function run(btn, fn){
+  if (S.busy) return; S.busy = true;
+  const old = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; }
+  try { await fn(); } catch(e){ note(e.message, 'err'); }
+  finally { S.busy = false; if (btn && document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = old; } }
+}
+
+// ---------------- login ----------------
+function loginView(){
+  const L = S.login;
+  let body = '';
+  if (L.step === 'email') body = `
+    <form id="f-email">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" required value="${esc(L.email)}" placeholder="you@example.com">
+      <label for="name">Your name <span class="mute small">(first time only)</span></label>
+      <input id="name" autocomplete="name" value="${esc(L.name)}" placeholder="First and last name">
+      <div style="margin-top:14px"><button class="primary" id="b-send" style="width:100%">Email me a PIN</button></div>
+    </form>`;
+  else if (L.step === 'pin') body = `
+    <p>We emailed a 6-digit PIN to <b>${esc(L.email)}</b>. It works for 10 minutes.</p>
+    <form id="f-pin">
+      <label for="pin">PIN</label>
+      <input id="pin" class="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      <div style="margin-top:14px"><button class="primary" id="b-pin" style="width:100%">Log in</button></div>
+    </form>
+    <div class="row" style="margin-top:10px"><button id="b-back" class="tab">Use a different email</button><button id="b-resend" class="tab">Send a new PIN</button></div>`;
+  else if (L.step === 'pending') body = `<div class="msg info">Your request was sent. You'll get an email at <b>${esc(L.email)}</b> once an admin approves you. Then come back here to log in.</div><button id="b-back" class="tab">Back</button>`;
+  else if (L.step === 'blocked') body = `<div class="msg err">This email can't log in. Ask the admin if that's a mistake.</div><button id="b-back" class="tab">Back</button>`;
+  return `<div class="login card">
+    <div class="row" style="margin-bottom:6px"><div class="bolt">${boltSvg()}</div><h1 style="flex:1">Outage Watch</h1></div>
+    <p class="mute" style="margin-top:4px">Alerts when a watched address is likely to lose power, based on JCP&amp;L's outage map.</p>
+    ${noteHtml()}${body}</div>`;
+}
+function bindLogin(){
+  const L = S.login;
+  const fe = $('#f-email'); if (fe) fe.onsubmit = e => { e.preventDefault(); sendPin($('#b-send')); };
+  const fp = $('#f-pin'); if (fp) { fp.onsubmit = e => { e.preventDefault(); checkPin($('#b-pin')); }; setTimeout(() => $('#pin') && $('#pin').focus(), 50); }
+  const bb = $('#b-back'); if (bb) bb.onclick = () => { L.step = 'email'; render(); };
+  const br = $('#b-resend'); if (br) br.onclick = () => sendPin(br);
+}
+function sendPin(btn){
+  const L = S.login;
+  if ($('#email')) { L.email = $('#email').value.trim().toLowerCase(); L.name = $('#name').value.trim(); }
+  run(btn, async () => {
+    const r = await call('requestPin', { email: L.email, name: L.name });
+    set('ow_email', L.email);
+    L.step = r.state === 'sent' ? 'pin' : r.state;
+    if (r.state === 'sent') flash = { text: 'PIN sent. Check your email (and spam folder).', kind: 'ok' };
+    render();
+  });
+}
+function checkPin(btn){
+  const L = S.login;
+  run(btn, async () => {
+    const r = await call('verifyPin', { email: L.email, pin: $('#pin').value });
+    S.token = r.token; S.me = r.me; set(KEY, r.token);
+    S.view = 'addresses'; render(); load('addresses');
+  });
+}
+
+// ---------------- shell ----------------
+const VIEWS = [['addresses','Addresses'],['map','Map'],['alerts','Alert list',1],['users','Users',1],['activity','Login log',1],['settings','Settings',1]];
+function shell(inner){
+  const admin = S.me && S.me.role === 'admin';
+  const tabs = VIEWS.filter(v => !v[2] || admin).map(v => `<button class="tab ${S.view===v[0]?'on':''}" data-view="${v[0]}">${v[1]}</button>`).join('');
+  const pending = (S.data.users || []).filter(u => u.status === 'pending').length;
+  return `<div class="bar" id="bar"><header><div class="bolt">${boltSvg()}</div><h1>Outage Watch</h1>
+    <div class="who"><span class="mute nm">${esc(S.me.name || S.me.email)}</span><button id="b-out" class="tab">Log out</button></div></header>
+    <nav>${tabs}</nav></div>${pending && admin && S.view !== 'users' ? `<div class="msg info">${pending} ${pending>1?'people are':'person is'} waiting for approval. <a href="#" id="go-users">Review</a></div>` : ''}
+    ${noteHtml()}${inner}`;
+}
+function boltSvg(){ return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#fff"/></svg>'; }
+
+function render(){
+  const el = $('#app');
+  if (!S.me) { el.innerHTML = loginView(); bindLogin(); return; }
+  const v = { addresses: addressesView, map: mapView, alerts: alertsView, users: usersView, activity: activityView, settings: settingsView }[S.view] || addressesView;
+  if (S.map) { S.mapState = { c: S.map.getCenter(), z: S.map.getZoom() }; S.map.remove(); S.map = null; }
+  el.innerHTML = shell(v());
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; S.confirm = null; S.edit = null; render(); load(S.view); window.scrollTo(0, 0); });
+  $('#b-out').onclick = () => run($('#b-out'), async () => { try { await call('logout'); } catch(e){} signedOut(); });
+  const gu = $('#go-users'); if (gu) gu.onclick = e => { e.preventDefault(); S.view = 'users'; render(); load('users'); };
+  ({ addresses: bindAddresses, map: bindMap, alerts: bindAlerts, users: bindUsers, activity: () => {}, settings: bindSettings }[S.view] || (() => {}))();
+}
+
+async function load(view){
+  try {
+    if (view === 'addresses' || view === 'map') S.data.addresses = await call('listAddresses');
+    if (view === 'map') { drawAddresses(); return; }
+    if (view === 'alerts') S.data.recipients = await call('listRecipients');
+    if (view === 'users') S.data.users = await call('listUsers');
+    if (view === 'activity') S.data.log = await call('listLoginLog');
+    if (view === 'settings') S.data.settings = await call('getSettings');
+    if (S.me && S.me.role === 'admin' && view === 'addresses' && !S.data.users) S.data.users = await call('listUsers');
+    if (S.view === view) render();
+  } catch(e){ if (S.me) note(e.message, 'err'); }
+}
+
+// ---------------- addresses ----------------
+function cls(a){ if (a.pct == null) return 's-na'; return a.status === 'Likely out' ? 's-out' : a.status === 'Possible' ? 's-pos' : 's-on'; }
+function addressesView(){
+  const d = S.data.addresses;
+  const lk = S.lookup;
+  const picks = lk && lk.results ? (lk.results.length ? lk.results.map(r => `
+      <label class="pick"><input type="radio" name="pick" value="${r.i}" ${lk.results.length===1?'checked':''}>${esc(r.address)}
+        ${r.exact ? '<span class="badge b-ok">Exact address</span>' : '<span class="badge b-warn">Approximate</span>'}
+        ${r.nj ? '' : '<span class="badge b-bad">Not in NJ</span>'}${r.partial ? '<span class="badge b-warn">Partial match</span>' : ''}</label>`).join('')
+      + `<p class="small mute">Pick the right one. "Approximate" means Google matched a street or town, not a house, so the score will be rough. JCP&amp;L only covers New Jersey.</p>
+         <div class="row"><button class="primary" id="b-add">Add address</button><button class="tab" id="b-cancel">Cancel</button></div>`
+      : `<div class="msg err">Google couldn't find that address. Check the spelling and include the town.</div>`) : '';
+  const add = `<div class="card"><h2>Watch an address</h2>
+    <form id="f-look">
+      <div class="row">
+        <div><label for="a-name">Name <span class="mute small">(optional)</span></label><input id="a-name" placeholder="e.g. Office" value="${esc(lk ? lk.name : '')}"></div>
+        <div style="flex-basis:300px"><label for="a-q">Address</label><input id="a-q" autocomplete="street-address" placeholder="Street, town, NJ" value="${esc(lk ? lk.q : '')}"></div>
+      </div>
+      <div style="margin-top:10px"><button class="primary" id="b-look">Look up with Google</button></div>
+    </form>${picks}</div>`;
+  if (!d) return add + '<div class="card empty"><span class="spin"></span> Loading addresses…</div>';
+  const items = d.items.length ? d.items.map(a => {
+    const confirming = S.confirm === 'rm:' + a.id;
+    return `<div class="card addr">
+      <div class="pct ${cls(a)}">${a.pct == null ? '–' : a.pct + '%'}<small>${esc(a.status)}</small></div>
+      <div>
+        <div class="t">${esc(a.name || a.address)}</div>
+        ${a.name ? `<div class="mute">${esc(a.address)}</div>` : ''}
+        ${a.exact ? '' : '<span class="badge b-warn" style="margin:4px 0 0">Approximate location</span>'}
+        ${a.pct != null && a.nearest && a.nearest !== 'None nearby' ? `<div class="facts">
+          <div><b>Nearest outage</b>${esc(a.nearest)}</div><div><b>Customers out</b>${esc(a.customers)}</div>
+          <div><b>Cause</b>${esc(a.cause || '—')}</div><div><b>Crew</b>${esc(a.crew || '—')}</div>
+          <div><b>Est. restoration</b>${esc(a.etr || '—')}</div></div>` : `<div class="small mute" style="margin-top:6px">${a.pct == null ? 'First check is on its way.' : 'No JCP&L outage reported nearby.'}</div>`}
+        <div class="alertline"><b>Alerts:</b> ${alertSummary(a, d.people || {})}</div>
+        <div class="small mute" style="margin-top:4px">Checked ${esc(a.checked || '—')}${a.addedBy ? ' · added by ' + esc(a.addedBy) : ''}</div>
+        ${S.edit === a.id ? alertEditor(a) : `<div class="acts">
+          <button data-alerts="${esc(a.id)}">Alerts</button>
+          <button data-rename="${esc(a.id)}">Rename</button>
+          ${confirming ? `<button class="danger" data-rm2="${esc(a.id)}">Yes, stop watching</button><button data-cancel="1">Keep</button>` : `<button class="danger" data-rm="${esc(a.id)}">Remove</button>`}
+        </div>`}
+      </div></div>`;
+  }).join('') : '<div class="card empty">No addresses yet. Add the first one above.</div>';
+  return `<div class="top"><div class="small mute">${d.lastRun ? 'Last check ' + esc(d.lastRun) + ' · checks every 5 minutes' : 'Waiting for the first check'}
+      ${d.lastError ? `<div class="msg err" style="margin:6px 0 0">Last check failed: ${esc(d.lastError)}</div>` : ''}</div>
+      <button id="b-check">Check now</button></div>${items}${add}`;
+}
+function bindAddresses(){
+  const fl = $('#f-look');
+  if (fl) fl.onsubmit = e => { e.preventDefault();
+    const q = $('#a-q').value.trim(), name = $('#a-name').value.trim();
+    run($('#b-look'), async () => { const r = await call('lookupAddress', { q }); S.lookup = { q, name, id: r.id, results: r.results }; render(); });
+  };
+  const ba = $('#b-add');
+  if (ba) ba.onclick = () => {
+    const p = document.querySelector('input[name=pick]:checked');
+    if (!p) return note('Pick one of the addresses Google found.', 'err');
+    const name = $('#a-name').value.trim();
+    run(ba, async () => { S.data.addresses = await call('addAddress', { lookupId: S.lookup.id, index: Number(p.value), name }); S.lookup = null; flash = { text: 'Address added and checked.', kind: 'ok' }; render(); });
+  };
+  const bc = $('#b-cancel'); if (bc) bc.onclick = () => { S.lookup = null; render(); };
+  const ck = $('#b-check'); if (ck) ck.onclick = () => run(ck, async () => { S.data.addresses = await call('checkNow'); flash = { text: 'Checked just now.', kind: 'ok' }; render(); });
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { S.confirm = 'rm:' + b.dataset.rm; render(); });
+  document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
+  document.querySelectorAll('[data-rm2]').forEach(b => b.onclick = () => run(b, async () => { S.data.addresses = await call('removeAddress', { id: b.dataset.rm2 }); S.confirm = null; render(); }));
+  document.querySelectorAll('[data-alerts]').forEach(b => b.onclick = () => run(b, async () => { S.data.alertOpts = await call('alertOptions'); S.edit = b.dataset.alerts; S.confirm = null; render(); }));
+  const ed = $('#ed');
+  if (ed) {
+    ed.querySelectorAll('input[name=ae]').forEach(c => c.onchange = () => { if (c.checked) ed.querySelector('input[name=am][value=some]').checked = true; });
+    $('#ae-x').onclick = () => { S.edit = null; render(); };
+    $('#ae-save').onclick = () => run($('#ae-save'), async () => {
+      const mode = (ed.querySelector('input[name=am]:checked') || {}).value || 'all';
+      const emails = [...ed.querySelectorAll('input[name=ae]:checked')].map(c => c.value);
+      S.data.addresses = await call('setAddressAlerts', { id: S.edit, mode, emails });
+      S.edit = null; flash = { text: 'Alert setting saved.', kind: 'ok' }; render();
+    });
+  }
+  document.querySelectorAll('[data-rename]').forEach(b => b.onclick = () => {
+    const a = S.data.addresses.items.find(x => x.id === b.dataset.rename);
+    const box = b.closest('.acts');
+    box.innerHTML = `<input id="rn" value="${esc(a.name)}" placeholder="Name" style="flex:1 1 160px;min-height:38px"><button class="primary" id="rn-save">Save</button><button id="rn-x">Cancel</button>`;
+    $('#rn').focus();
+    $('#rn-x').onclick = () => render();
+    $('#rn-save').onclick = () => run($('#rn-save'), async () => { S.data.addresses = await call('renameAddress', { id: a.id, name: $('#rn').value }); render(); });
+  });
+}
+
+function alertSummary(a, people){
+  const t = a.alertTo || { mode: 'all', emails: [] };
+  if (t.mode === 'none') return '<span class="badge b-warn" style="margin:0">Muted</span> no one is emailed';
+  if (t.mode === 'all') return 'everyone on the alert list';
+  const me = S.me.email;
+  return t.emails.map(e => e === me ? 'You' : esc(people[e] || e)).join(', ') || 'no one';
+}
+function alertEditor(a){
+  const opts = S.data.alertOpts || [];
+  const t = a.alertTo || { mode: 'all', emails: [] };
+  const onList = opts.filter(o => o.onList).length;
+  const ppl = opts.map(o => `<label><input type="checkbox" name="ae" value="${esc(o.email)}" ${t.mode==='some' && t.emails.includes(o.email) ? 'checked' : ''}>
+      <span>${o.me ? '<b>Me</b>' : esc(o.name || o.email)}<div class="sub">${esc(o.email)}${o.onList ? '' : ' · not on the alert list'}</div></span></label>`).join('');
+  return `<div class="ed" id="ed">
+    <label class="opt"><input type="radio" name="am" value="all" ${t.mode==='all'?'checked':''}> Everyone on the alert list (${onList})</label>
+    <label class="opt"><input type="radio" name="am" value="some" ${t.mode==='some'?'checked':''}> Only these people:</label>
+    <div class="ppl">${ppl || '<span class="small mute">No one on the alert list yet.</span>'}</div>
+    <label class="opt"><input type="radio" name="am" value="none" ${t.mode==='none'?'checked':''}> No alerts for this address</label>
+    <div class="row" style="margin-top:8px"><button class="primary" id="ae-save">Save</button><button id="ae-x">Cancel</button></div></div>`;
+}
+
+// ---------------- map ----------------
+const PLACES = [
+  ['All', null], ['My addresses', 'mine'],
+  ['Lakewood', [40.0821, -74.2097, 13]], ['Toms River', [39.9600, -74.1950, 12]], ['Howell', [40.1730, -74.1960, 12]],
+  ['Jackson', [40.1056, -74.3574, 12]], ['Brick', [40.0590, -74.1100, 12]], ['Freehold', [40.2601, -74.2738, 13]],
+  ['Manchester', [39.9700, -74.3600, 12]]
+];
+const NJ = [[39.70, -75.20], [41.20, -73.95]];
+function mapView(){
+  const place = get('ow_place') || 'Lakewood';
+  return `<div class="chips">${PLACES.map(p => `<button data-place="${esc(p[0])}" class="${p[0]===place?'on':''}">${esc(p[0])}</button>`).join('')}</div>
+    <div id="map"></div>
+    <div class="mapbar"><div id="mstat" class="mute">Loading outages…</div>
+      <div class="row" style="flex:0 0 auto;gap:14px"><label><input type="checkbox" id="m-out" ${get('ow_mo')==='0'?'':'checked'}> Outages</label><label><input type="checkbox" id="m-addr" ${get('ow_ma')==='0'?'':'checked'}> My addresses</label></div></div>
+    <div class="legend"><span><span class="dot" style="background:#c4291c"></span>Outage (bigger = more customers)</span><span><span class="dot" style="background:rgba(196,41,28,.25);border:1px solid #c4291c"></span>Outage area</span>
+      <span><span class="dot" style="background:#c4291c;border:2px solid #fff"></span>Your address: likely out</span><span><span class="dot" style="background:#a56300"></span>possible</span><span><span class="dot" style="background:#1d7a3e"></span>likely on</span></div>`;
+}
+function leaflet(){
+  if (window.L) return Promise.resolve();
+  if (S.leafletP) return S.leafletP;
+  S.leafletP = new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https:\/\/unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https:\/\/unpkg.com/leaflet@1.9.4/dist/leaflet.js'; js.onload = res; js.onerror = () => { S.leafletP = null; rej(new Error('Map library failed to load.')); }; document.head.appendChild(js);
+  });
+  return S.leafletP;
+}
+async function bindMap(){
+  document.querySelectorAll('[data-place]').forEach(b => b.onclick = () => { set('ow_place', b.dataset.place); document.querySelectorAll('[data-place]').forEach(x => x.classList.toggle('on', x === b)); goPlace(b.dataset.place); });
+  try { await leaflet(); } catch(e){ $('#mstat').textContent = e.message; return; }
+  if (S.view !== 'map' || !$('#map')) return;
+  const m = S.map = L.map('map', { zoomControl: true, preferCanvas: true });
+  L.tileLayer('https:\/\/{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, subdomains: 'abc', attribution: '&copy; OpenStreetMap contributors' }).addTo(m);
+  S.outLayer = L.layerGroup().addTo(m); S.addrLayer = L.layerGroup().addTo(m);
+  if (S.mapState) m.setView(S.mapState.c, S.mapState.z); else goPlace(get('ow_place') || 'Lakewood', true);
+  let t = null;
+  m.on('moveend', () => { clearTimeout(t); t = setTimeout(loadOutages, 350); });
+  $('#m-out').onchange = e => { set('ow_mo', e.target.checked ? '1' : '0'); e.target.checked ? S.outLayer.addTo(m) : m.removeLayer(S.outLayer); };
+  $('#m-addr').onchange = e => { set('ow_ma', e.target.checked ? '1' : '0'); e.target.checked ? S.addrLayer.addTo(m) : m.removeLayer(S.addrLayer); };
+  if (get('ow_mo') === '0') m.removeLayer(S.outLayer);
+  if (get('ow_ma') === '0') m.removeLayer(S.addrLayer);
+  drawAddresses(); loadOutages();
+}
+function goPlace(name, instant){
+  const m = S.map; if (!m) return;
+  const p = (PLACES.find(x => x[0] === name) || PLACES[2])[1];
+  const opt = { animate: !instant };
+  if (!p) return m.fitBounds(NJ, opt);
+  if (p === 'mine') {
+    const pts = ((S.data.addresses || {}).items || []).filter(a => isFinite(a.lat)).map(a => [a.lat, a.lng]);
+    if (!pts.length) { note('No addresses yet. Add one on the Addresses tab.', 'info'); return; }
+    return pts.length === 1 ? m.setView(pts[0], 15, opt) : m.fitBounds(pts, Object.assign({ padding: [40, 40], maxZoom: 15 }, opt));
+  }
+  m.setView([p[0], p[1]], p[2], opt);
+}
+function pinColor(a){ return a.pct == null ? '#5d646b' : a.status === 'Likely out' ? '#c4291c' : a.status === 'Possible' ? '#a56300' : '#1d7a3e'; }
+function drawAddresses(){
+  if (!S.map || !S.addrLayer) return;
+  S.addrLayer.clearLayers();
+  ((S.data.addresses || {}).items || []).forEach(a => {
+    if (!isFinite(a.lat) || !isFinite(a.lng)) return;
+    const icon = L.divIcon({ className: '', html: `<span class="pin" style="background:${pinColor(a)}">${a.pct == null ? '–' : a.pct + '%'}</span>`, iconSize: [0, 0] });
+    L.marker([a.lat, a.lng], { icon, zIndexOffset: 1000 }).bindPopup(`<b>${esc(a.name || a.address)}</b>${a.name ? '<br>' + esc(a.address) : ''}<br>${a.pct == null ? 'Not checked yet' : a.pct + '% · ' + esc(a.status)}${a.nearest && a.nearest !== 'None nearby' ? '<br>Nearest outage: ' + esc(a.nearest) : ''}`).addTo(S.addrLayer);
+  });
+}
+let mapSeq = 0;
+async function loadOutages(){
+  const m = S.map; if (!m) return;
+  const b = m.getBounds(), seq = ++mapSeq;
+  const st = $('#mstat'); if (st) st.innerHTML = '<span class="spin"></span> Loading outages…';
+  try {
+    const d = await call('mapData', { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() });
+    if (seq !== mapSeq || !S.map) return;
+    S.outLayer.clearLayers();
+    d.outages.slice().reverse().forEach(o => {
+      const pop = `<b>${esc(o.custText)} customer${o.cust === 1 ? '' : 's'} out</b><br>Cause: ${esc(o.cause || '—')}<br>Crew: ${esc(o.crew || '—')}<br>Est. restoration: ${esc(o.etr || '—')}`;
+      if (o.area) L.polygon(o.area, { color: '#c4291c', weight: 1, fillColor: '#c4291c', fillOpacity: .18 }).bindPopup(pop).addTo(S.outLayer);
+      L.circleMarker([o.lat, o.lng], { radius: Math.min(22, 4 + 2.2 * Math.log(1 + o.cust)), color: '#fff', weight: 1, fillColor: '#c4291c', fillOpacity: .85 }).bindPopup(pop).addTo(S.outLayer);
+    });
+    if (st) st.textContent = d.total ? `${d.total.toLocaleString()} outage${d.total===1?'':'s'} · ${d.customers.toLocaleString()} customers out in this view` + (d.updated ? ` · JCP&L updated ${d.updated}` : '') : 'No JCP&L outages in this view' + (d.updated ? ` · updated ${d.updated}` : '');
+  } catch(e){ if (seq === mapSeq && st) st.textContent = e.message; }
+}
+
+// ---------------- alert list ----------------
+function alertsView(){
+  const list = S.data.recipients;
+  const rows = !list ? '<div class="empty"><span class="spin"></span></div>' : list.length ? list.map(r => `
+    <div class="item"><div class="grow"><b>${esc(r.name || r.email)}</b>${r.name ? `<div class="small mute">${esc(r.email)}</div>` : ''}</div>
+      <label class="small" style="margin:0;display:flex;align-items:center;gap:6px"><input type="checkbox" data-active="${esc(r.email)}" ${r.active?'checked':''} style="width:20px;min-height:20px"> Gets alerts</label>
+      <button class="danger" data-rrm="${esc(r.email)}">Remove</button></div>`).join('') : '<div class="empty">No one gets alerts yet.</div>';
+  return `<div class="card"><div class="top"><h2 style="margin:0">Who gets alerts</h2><button id="b-test">Send test alert</button></div>
+    <p class="small mute" style="margin-top:0">These emails get "power likely out" and "restored" alerts for every watched address. They don't need a login.</p>
+    <div class="list">${rows}</div></div>
+    <div class="card"><h2>Add an email</h2><form id="f-rec"><div class="row">
+      <div><label for="r-email">Email</label><input id="r-email" type="email" required></div>
+      <div><label for="r-name">Name <span class="mute small">(optional)</span></label><input id="r-name"></div></div>
+      <div style="margin-top:10px"><button class="primary" id="b-rec">Add to alert list</button></div></form></div>`;
+}
+function bindAlerts(){
+  const f = $('#f-rec'); if (f) f.onsubmit = e => { e.preventDefault(); run($('#b-rec'), async () => { S.data.recipients = await call('addRecipient', { email: $('#r-email').value, name: $('#r-name').value }); flash = { text: 'Added.', kind: 'ok' }; render(); }); };
+  document.querySelectorAll('[data-active]').forEach(c => c.onchange = () => run(null, async () => { S.data.recipients = await call('setRecipient', { email: c.dataset.active, active: c.checked }); render(); }));
+  document.querySelectorAll('[data-rrm]').forEach(b => b.onclick = () => run(b, async () => { S.data.recipients = await call('removeRecipient', { email: b.dataset.rrm }); render(); }));
+  const t = $('#b-test'); if (t) t.onclick = () => run(t, async () => { const r = await call('testAlert'); note('Test alert sent to ' + r.sent + ' email' + (r.sent>1?'s':'') + '.', 'ok'); });
+}
+
+// ---------------- users ----------------
+function usersView(){
+  const list = S.data.users;
+  const meEmail = S.me.email;
+  const item = u => {
+    const self = u.email === meEmail;
+    const head = `<div class="grow"><b>${esc(u.name || u.email)}</b>${self ? ' <span class="badge b-ok">You</span>' : ''}<div class="small mute">${esc(u.email)}</div>
+      <div class="small mute">${u.status === 'pending' ? 'Asked ' + esc(u.requested) : 'Last login: ' + esc(u.lastLogin || 'never')}${u.devices ? ' · logged in on ' + u.devices + ' device' + (u.devices>1?'s':'') : ''}</div></div>`;
+    if (u.status === 'pending') return `<div class="item">${head}<button class="primary" data-approve="${esc(u.email)}">Approve</button><button class="danger" data-block="${esc(u.email)}">Block</button></div>`;
+    const confirming = S.confirm === 'urm:' + u.email;
+    return `<div class="item">${head}
+      <select data-role="${esc(u.email)}" ${self?'disabled':''} aria-label="Role"><option value="user" ${u.role==='user'?'selected':''}>User</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select>
+      <select data-status="${esc(u.email)}" ${self?'disabled':''} aria-label="Access"><option value="approved" ${u.status==='approved'?'selected':''}>Allowed</option><option value="blocked" ${u.status==='blocked'?'selected':''}>Blocked</option></select>
+      ${u.devices && !self ? `<button data-signout="${esc(u.email)}">Log out everywhere</button>` : ''}
+      ${self ? '' : confirming ? `<button class="danger" data-urm2="${esc(u.email)}">Yes, remove</button><button data-cancel="1">Keep</button>` : `<button class="danger" data-urm="${esc(u.email)}">Remove</button>`}</div>`;
+  };
+  const pend = list ? list.filter(u => u.status === 'pending') : [];
+  const rest = list ? list.filter(u => u.status !== 'pending') : [];
+  return `${pend.length ? `<div class="card"><h2>Waiting for approval</h2><div class="list">${pend.map(item).join('')}</div></div>` : ''}
+    <div class="card"><h2>People who can log in</h2>
+      <p class="small mute" style="margin-top:0">Users can see and manage addresses. Admins can also manage users, the alert list and settings. A login lasts 90 days on each device and renews while it's used.</p>
+      <div class="list">${list ? rest.map(item).join('') || '<div class="empty">No users yet.</div>' : '<div class="empty"><span class="spin"></span></div>'}</div></div>
+    <div class="card"><h2>Add a person</h2><form id="f-user"><div class="row">
+      <div><label for="u-email">Email</label><input id="u-email" type="email" required></div>
+      <div><label for="u-name">Name</label><input id="u-name"></div>
+      <div style="flex:0 0 130px"><label for="u-role">Role</label><select id="u-role"><option value="user">User</option><option value="admin">Admin</option></select></div></div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="u-notify" checked style="width:20px;min-height:20px"> Email them the link</label>
+      <div style="margin-top:10px"><button class="primary" id="b-user">Add person</button></div></form></div>`;
+}
+function bindUsers(){
+  const upd = (b, args) => run(b, async () => { S.data.users = await call('setUser', args); S.confirm = null; render(); });
+  document.querySelectorAll('[data-approve]').forEach(b => b.onclick = () => upd(b, { email: b.dataset.approve, status: 'approved' }));
+  document.querySelectorAll('[data-block]').forEach(b => b.onclick = () => upd(b, { email: b.dataset.block, status: 'blocked' }));
+  document.querySelectorAll('[data-role]').forEach(s => s.onchange = () => upd(null, { email: s.dataset.role, role: s.value }));
+  document.querySelectorAll('[data-status]').forEach(s => s.onchange = () => upd(null, { email: s.dataset.status, status: s.value }));
+  document.querySelectorAll('[data-signout]').forEach(b => b.onclick = () => run(b, async () => { S.data.users = await call('signOutUser', { email: b.dataset.signout }); flash = { text: 'Logged out of all devices.', kind: 'ok' }; render(); }));
+  document.querySelectorAll('[data-urm]').forEach(b => b.onclick = () => { S.confirm = 'urm:' + b.dataset.urm; render(); });
+  document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
+  document.querySelectorAll('[data-urm2]').forEach(b => b.onclick = () => run(b, async () => { S.data.users = await call('removeUser', { email: b.dataset.urm2 }); S.confirm = null; render(); }));
+  const f = $('#f-user'); if (f) f.onsubmit = e => { e.preventDefault(); run($('#b-user'), async () => {
+    S.data.users = await call('addUser', { email: $('#u-email').value, name: $('#u-name').value, role: $('#u-role').value, notify: $('#u-notify').checked });
+    flash = { text: 'Added. They can log in now.', kind: 'ok' }; render(); }); };
+}
+
+// ---------------- login log ----------------
+function activityView(){
+  const l = S.data.log;
+  if (!l) return '<div class="card empty"><span class="spin"></span></div>';
+  return `<div class="card"><h2>Login log</h2><p class="small mute" style="margin-top:0">Latest first. Shows PINs sent, logins, wrong PINs, access requests and admin changes.</p>
+    ${l.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Email</th><th>What happened</th><th>Device</th></tr></thead><tbody>
+    ${l.map(r => `<tr><td data-l="Time" style="white-space:nowrap">${esc(r.time)}</td><td data-l="Email">${esc(r.email)}</td><td data-l="What">${esc(r.event)}</td><td data-l="Device" class="mute">${esc(r.device)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nothing yet.</div>'}</div>`;
+}
+
+// ---------------- settings ----------------
+function settingsView(){
+  const s = S.data.settings;
+  if (!s) return '<div class="card empty"><span class="spin"></span></div>';
+  return `<div class="card"><h2>Alert settings</h2><form id="f-set">
+    <div class="row">
+      <div><label for="s-alert">Alert at (%)</label><input id="s-alert" type="number" min="1" max="100" value="${esc(s.alertAt)}"></div>
+      <div><label for="s-clear">"Restored" below (%)</label><input id="s-clear" type="number" min="0" max="99" value="${esc(s.clearAt)}"></div>
+    </div>
+    <div class="row">
+      <div><label for="s-reach">Outage reach factor</label><input id="s-reach" type="number" min="5" max="1000" value="${esc(s.reach)}"></div>
+      <div><label for="s-min">Minimum reach (metres)</label><input id="s-min" type="number" min="10" max="5000" value="${esc(s.minReach)}"></div>
+    </div>
+    <p class="small mute">Reach: an outage counts out to about factor × √(customers out) metres. At 60, a small outage reaches about 260 m and a 2,000-customer outage about 2.7 km. Raise it if alerts come too late, lower it if they're too jumpy.</p>
+    <button class="primary" id="b-set">Save settings</button></form></div>
+    <div class="card"><h2>System</h2>
+      <p>Last check: <b>${esc(s.lastRun || 'not yet')}</b></p>
+      ${s.lastError ? `<div class="msg err">${esc(s.lastError)}</div>` : ''}
+      <details><summary>Recent log (${s.errors.length})</summary><div class="scroll"><table><tbody>${s.errors.map(e => `<tr><td style="white-space:nowrap">${esc(e.time)}</td><td>${esc(e.msg)}</td></tr>`).join('')}</tbody></table></div></details></div>`;
+}
+function bindSettings(){
+  const f = $('#f-set'); if (f) f.onsubmit = e => { e.preventDefault(); run($('#b-set'), async () => {
+    S.data.settings = await call('saveSettings', { alertAt: $('#s-alert').value, clearAt: $('#s-clear').value, reach: $('#s-reach').value, minReach: $('#s-min').value });
+    flash = { text: 'Saved.', kind: 'ok' }; render(); }); };
+}
+
+// ---------------- start ----------------
+async function start(){
+  if (!S.token) return render();
+  try { S.me = await call('whoami'); render(); load('addresses'); }
+  catch(e){ if (!S.me) render(); }
+}
+setInterval(() => { if (S.me && S.view === 'addresses' && !S.busy && !S.lookup && !S.confirm && !S.edit && document.visibilityState === 'visible' && !document.querySelector('#rn')) load('addresses'); }, 60000);
+setInterval(() => { if (S.me && S.view === 'map' && S.map && document.visibilityState === 'visible') { loadOutages(); load('map'); } }, 120000);
+window.addEventListener('scroll', () => { const b = $('#bar'); if (b) b.classList.toggle('shadow', window.scrollY > 4); }, { passive: true });
+start();
+}
+</script>
+</body>
+</html>

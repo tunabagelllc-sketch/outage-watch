@@ -1,0 +1,53 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bundle the current website as the offline fallback
+        run: cp index.html android/app/src/main/assets/index.html
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Create a signing key for this build
+        run: |
+          echo "KS_PASS=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          keytool -genkeypair -keystore app/build-key.jks -alias outagewatch -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Outage Watch"
+          gradle assembleRelease --no-daemon
+
+      - name: Name the file
+        run: cp android/app/build/outputs/apk/release/app-release.apk OutageWatch.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v${{ github.run_number }}
+          name: Outage Watch app v${{ github.run_number }}
+          make_latest: true
+          body: |
+            Install on Android: open this page on the phone, tap **OutageWatch.apk**, then allow "Install unknown apps" for your browser if asked.
+            The app loads the latest website from GitHub each time it opens, so most updates do not need a new APK.
+          files: OutageWatch.apk

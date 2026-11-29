@@ -15,7 +15,8 @@ var App = (function () {
   var TILE_ZOOM = 13;
   var SESSION_DAYS = 90, PIN_MINUTES = 10, PIN_TRIES = 5, PINS_PER_HOUR = 5;
   var DAY = 86400000;
-  var SITE_URL = 'https://tunabagelllc-sketch.github.io/outage-watch/';
+  // link used in emails (the Google web app link; GitHub Pages is not switched on)
+  var SITE_URL = 'https://script.google.com/macros/s/AKfycbwURv_G3Dm8iPHhLuDowAtJiP_HjAqMXoqaKK2ZPdRn7548UfpLkVmhTUeljsg2_FLXug/exec';
 
   var T = {
     'Addresses': ['Id', 'Name', 'Address', 'Lat', 'Lng', 'Exact', 'Likelihood %', 'Status', 'Nearest outage',
