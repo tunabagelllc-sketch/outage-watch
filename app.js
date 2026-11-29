@@ -100,6 +100,7 @@ var App = (function () {
     if (isNaN(d.getTime())) return '';
     return Utilities.formatDate(d, TZ, 'MMM d, yyyy h:mm a');
   }
+  function text_(v) { return v instanceof Date ? fmt_(v) : String(v == null ? '' : v); }
   function bool_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
   function appUrl_() { return SITE_URL; }
   function cache_() { return CacheService.getScriptCache(); }
@@ -386,8 +387,8 @@ var App = (function () {
     return { id: String(r.Id), name: String(r.Name || ''), address: String(r.Address || ''), exact: bool_(r.Exact),
              lat: Number(r.Lat), lng: Number(r.Lng),
              pct: r['Likelihood %'] === '' ? null : Number(r['Likelihood %']), status: String(r.Status || 'Not checked yet'),
-             nearest: String(r['Nearest outage'] || ''), customers: String(r['Customers out'] || ''), cause: String(r.Cause || ''),
-             crew: String(r['Crew status'] || ''), etr: String(r['Est. restoration'] || ''),
+             nearest: text_(r['Nearest outage']), customers: text_(r['Customers out']), cause: text_(r.Cause),
+             crew: text_(r['Crew status']), etr: text_(r['Est. restoration']),
              checked: fmt_(r['Last checked']), addedBy: String(r['Added by'] || ''), alertTo: alertTo_(r) };
   }
   // 'Alert to' cell: '' or 'all' = everyone on the alert list, 'none' = muted, else comma-separated emails
@@ -517,7 +518,7 @@ var App = (function () {
         r.Status = res.pct >= st.alertAt ? 'Likely out' : res.pct >= st.clearAt ? 'Possible' : 'Likely on';
         if (res.nearest) {
           var o = res.nearest.o;
-          r['Nearest outage'] = res.nearest.inside ? 'Inside the outage area' : Math.round(res.nearest.d * 3.28084) + ' ft away';
+          r['Nearest outage'] = res.nearest.inside ? 'Inside the outage area' : distText_(res.nearest.d);
           r['Customers out'] = o.custText; r.Cause = o.cause; r['Crew status'] = o.crew; r['Est. restoration'] = o.etr;
         } else {
           r['Nearest outage'] = 'None nearby'; r['Customers out'] = r.Cause = r['Crew status'] = r['Est. restoration'] = '';
@@ -605,6 +606,13 @@ var App = (function () {
     var slim = { updatedAt: cs.updatedAt, data: { cluster_interval_generation_data: cs.data.cluster_interval_generation_data } };
     c.put('cs', JSON.stringify(slim), 60);
     return slim;
+  }
+
+  function distText_(m) {
+    var ft = m * 3.28084;
+    if (ft < 1000) return (Math.round(ft / 10) * 10) + ' ft away';
+    var mi = ft / 5280;
+    return (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + ' mi away';
   }
 
   function currentTemplate_() {

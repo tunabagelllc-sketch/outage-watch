@@ -53,6 +53,15 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " OutageWatchApp/1");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new Object() {
+            @android.webkit.JavascriptInterface
+            public void share(String text) {            // "More apps" in the page's share sheet
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                runOnUiThread(() -> startActivity(Intent.createChooser(send, "Share")));
+            }
+        }, "OutageWatchApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {

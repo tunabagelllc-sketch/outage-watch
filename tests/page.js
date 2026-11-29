@@ -96,18 +96,35 @@ function lastPin(to) { return env.mails.filter(m => m.to === to).pop().subject.m
   ok(/0%/.test(text(p)) && /Likely on/.test(text(p)), 'scored right away (no outage)');
 
   console.log('rename & remove');
-  await click(p, '[data-rename]');
+  await click(p, '[data-more]'); await click(p, '[data-rename]');
   $(p, '#rn').value = 'Main office';
   await click(p, '#rn-save');
   ok(/Main office/.test(text(p)), 'renamed');
-  await click(p, '[data-rm]');
+  await click(p, '[data-more]'); await click(p, '[data-rm]');
   ok(/Yes, stop watching/.test(text(p)), 'remove asks to confirm');
   await click(p, '[data-cancel]');
   ok(/Main office/.test(text(p)), 'cancel keeps it');
 
+  console.log('compact card, menu & share');
+  ok(!/Nearest outage/.test(text(p)), 'card is compact (details hidden)');
+  await click(p, '[data-open]');
+  ok(/Nearest outage|No JCP&L outage/.test(text(p)), 'tap card shows details');
+  await click(p, '[data-open]');
+  await click(p, '[data-more]');
+  ok($(p, '.menu') && /Who gets alerts/.test(text(p)) && /Rename/.test(text(p)) && /Remove/.test(text(p)), 'three-dot menu');
+  await click(p, '[data-more]');
+  ok(!$(p, '.menu'), 'menu closes');
+  await click(p, '[data-share]');
+  ok($(p, '.sheet') && /Power likely ON/.test($(p, '.sheet .preview').textContent) && /Main office/.test($(p, '.sheet .preview').textContent), 'share sheet with message');
+  const wa = [...p.d.querySelectorAll('.sheet a')].map(a => a.getAttribute('href'));
+  ok(wa.some(h => h.startsWith('https://wa.me/?text=')) && wa.some(h => h.startsWith('sms:?body=')) && wa.some(h => h.startsWith('mailto:')), 'WhatsApp, text and email links');
+  await click(p, '#sh-x');
+  ok(!$(p, '.sheet'), 'share sheet closes');
+
   console.log('per-address alerts');
-  ok(/Alerts: everyone on the alert list/.test(text(p)), 'card shows who gets alerts');
-  await click(p, '[data-alerts]');
+  await click(p, '[data-open]');
+  ok(/Alerts: everyone on the alert list/.test(text(p)), 'details show who gets alerts');
+  await click(p, '[data-more]'); await click(p, '[data-alerts]');
   await wait(60);
   ok($(p, '#ed') && p.d.querySelectorAll('input[name=ae]').length >= 1, 'alert picker opens with people');
   const meBox = p.d.querySelector('input[name=ae][value="tunabagelllc@gmail.com"]');
@@ -116,11 +133,11 @@ function lastPin(to) { return env.mails.filter(m => m.to === to).pop().subject.m
   await click(p, '#ae-save');
   await wait(60);
   ok(/Alerts: You/.test(text(p)) && /Alert setting saved/.test(text(p)), 'saved: only me');
-  await click(p, '[data-alerts]'); await wait(60);
+  await click(p, '[data-more]'); await click(p, '[data-alerts]'); await wait(60);
   p.d.querySelector('input[name=am][value=none]').checked = true;
   await click(p, '#ae-save'); await wait(60);
   ok(/Muted/.test(text(p)), 'muted');
-  await click(p, '[data-alerts]'); await wait(60);
+  await click(p, '[data-more]'); await click(p, '[data-alerts]'); await wait(60);
   p.d.querySelector('input[name=am][value=all]').checked = true;
   await click(p, '#ae-save'); await wait(60);
   ok(/everyone on the alert list/.test(text(p)), 'back to everyone');
