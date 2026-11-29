@@ -101,5 +101,5 @@ function split_(s, size) {
 function permissions_() {
   SpreadsheetApp.getActive(); MailApp.getRemainingDailyQuota(); UrlFetchApp.fetch('https://kubra.io');
   Maps.newGeocoder(); ScriptApp.getProjectTriggers(); LockService.getScriptLock(); HtmlService.createHtmlOutput('');
-  CacheService.getScriptCache(); PropertiesService.getScriptProperties(); Session.getEffectiveUser();
+  CacheService.getScriptCache(); PropertiesService.getScriptProperties(); Session.getEffectiveUser(); ContentService.createTextOutput('');
 }

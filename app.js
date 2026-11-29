@@ -15,6 +15,7 @@ var App = (function () {
   var TILE_ZOOM = 13;
   var SESSION_DAYS = 90, PIN_MINUTES = 10, PIN_TRIES = 5, PINS_PER_HOUR = 5;
   var DAY = 86400000;
+  var SITE_URL = 'https://tunabagelllc-sketch.github.io/outage-watch/';
 
   var T = {
     'Addresses': ['Id', 'Name', 'Address', 'Lat', 'Lng', 'Exact', 'Likelihood %', 'Status', 'Nearest outage',
@@ -99,7 +100,7 @@ var App = (function () {
     return Utilities.formatDate(d, TZ, 'MMM d, yyyy h:mm a');
   }
   function bool_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
-  function appUrl_() { try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } }
+  function appUrl_() { return SITE_URL; }
   function cache_() { return CacheService.getScriptCache(); }
   function props_() { return PropertiesService.getScriptProperties(); }
   function withLock_(fn) {
@@ -746,7 +747,13 @@ var App = (function () {
   }
 
   // ---------- web ----------
-  function doGet() {
+  function doGet(e) {
+    var p = (e && e.parameter) || {};
+    if (p.action) {                            // JSON API, used by the GitHub Pages copy of the site
+      var args = {};
+      try { args = JSON.parse(p.args || '{}'); } catch (x) {}
+      return ContentService.createTextOutput(JSON.stringify(api(p.action, args))).setMimeType(ContentService.MimeType.JSON);
+    }
     var html = fetchSrc_('index.html');      // from loader.gs
     return HtmlService.createHtmlOutput(html)
       .setTitle('Outage Watch')

@@ -4,6 +4,10 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5d63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Outage Watch">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http:%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%225%22 fill=%22%230b5d63%22%2F%3E%3Cpath d=%22M13 3 5 14h6l-1 7 8-11h-6z%22 fill=%22%23fff%22%2F%3E%3C%2Fsvg%3E">
 <title>Outage Watch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
@@ -117,7 +121,11 @@ th{font-size:12px;color:var(--mute);border-top:0}
 <script>
 window.onerror = function (m, src, line, col, e) {
   var msg = String(m) + ' @' + line + ':' + col + (e && e.stack ? ' | ' + String(e.stack).slice(0, 300) : '');
-  try { google.script.run.api('clientError', { msg: msg, ua: navigator.userAgent }); } catch (x) {}
+  try {
+    var args = { msg: msg, ua: navigator.userAgent };
+    if (window.google && google.script && google.script.run) google.script.run.api('clientError', args);
+    else fetch('https:\/\/script.google.com/macros/s/AKfycbwURv_G3Dm8iPHhLuDowAtJiP_HjAqMXoqaKK2ZPdRn7548UfpLkVmhTUeljsg2_FLXug/exec?action=clientError&args=' + encodeURIComponent(JSON.stringify(args)), { credentials: 'omit' });
+  } catch (x) {}
   var el = document.getElementById('app');
   if (el && /Loading/.test(el.textContent)) el.innerHTML = '<p style="color:#c4291c">Something went wrong loading the page. Details were sent to the admin log.</p>';
 };
@@ -135,7 +143,21 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&
 function device(){ const u = navigator.userAgent; const os = /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Other'; const b = u.includes('Edg/') ? 'Edge' : u.includes('Chrome/') ? 'Chrome' : u.includes('Safari/') ? 'Safari' : u.includes('Firefox/') ? 'Firefox' : 'Browser'; return b + ' on ' + os; }
 const $ = s => document.querySelector(s);
 
+const API = 'https:\/\/script.google.com/macros/s/AKfycbwURv_G3Dm8iPHhLuDowAtJiP_HjAqMXoqaKK2ZPdRn7548UfpLkVmhTUeljsg2_FLXug/exec';
+const IN_GOOGLE = !!(window.google && google.script && google.script.run);
+async function viaFetch(action, args){
+  let r;
+  try {
+    const res = await fetch(API + '?action=' + encodeURIComponent(action) + '&args=' + encodeURIComponent(JSON.stringify(args)), { credentials: 'omit', cache: 'no-store' });
+    r = await res.json();
+  } catch(e){ throw new Error('Connection problem. Check your internet and try again.'); }
+  if (r && r.ok) return r.data;
+  if (r && r.auth) signedOut();
+  throw new Error(r ? r.error : 'No answer from the server.');
+}
 function call(action, args){
+  const full = Object.assign({}, args || {}, { token: S.token, device: device() });
+  if (!IN_GOOGLE) return viaFetch(action, full);
   return new Promise((resolve, reject) => {
     google.script.run
       .withSuccessHandler(r => {
@@ -144,7 +166,7 @@ function call(action, args){
         reject(new Error(r ? r.error : 'No answer from the server.'));
       })
       .withFailureHandler(e => reject(new Error(e && e.message ? e.message : 'Connection problem. Try again.')))
-      .api(action, Object.assign({}, args || {}, { token: S.token, device: device() }));
+      .api(action, full);
   });
 }
 function signedOut(){ S.token = ''; S.me = null; set(KEY, ''); S.login.step = 'email'; render(); }
