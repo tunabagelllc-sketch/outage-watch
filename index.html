@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b5d63">
+<meta name="ow-version" content="2026-11-29.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Outage Watch">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http:%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%225%22 fill=%22%230b5d63%22%2F%3E%3Cpath d=%22M13 3 5 14h6l-1 7 8-11h-6z%22 fill=%22%23fff%22%2F%3E%3C%2Fsvg%3E">
@@ -51,6 +52,32 @@ label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
 .pct small{display:block;font-size:12px;font-weight:700;margin-top:6px}
 .s-out{background:var(--outbg);color:var(--out)}.s-pos{background:var(--posbg);color:var(--pos)}.s-on{background:var(--onbg);color:var(--on)}.s-na{background:var(--bg);color:var(--mute)}
 .addr .t{font-weight:800;font-size:17px}
+.acard{padding:12px}
+.arow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center}
+.arow .pct{font-size:22px;padding:10px 2px}.arow .pct small{font-size:11px}
+.ainfo{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0;padding:4px 0}
+.ainfo:focus-visible{outline:3px solid var(--teal);outline-offset:2px;border-radius:6px}
+.ainfo .t{font-weight:800;font-size:17px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ainfo .sub{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ainfo .why{font-size:13px;font-weight:700;color:var(--out)}
+.s-pos-edge .why{color:var(--pos)}
+.s-out-edge{border-color:var(--out)}
+.aside{display:flex;gap:4px;align-items:center}
+.sharebtn{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:52px;min-width:56px;padding:6px 8px;font-size:12px;border-radius:12px;background:var(--teal2);border-color:transparent;color:var(--teal)}
+.dots{min-width:40px;min-height:52px;padding:0;border:0;background:transparent;color:var(--mute);display:grid;place-items:center}
+.menu{margin-top:10px;border-top:1px solid var(--line);padding-top:4px;display:grid}
+.menu>button{border:0;background:transparent;text-align:left;display:flex;gap:12px;align-items:center;min-height:48px;padding:8px 4px;border-radius:8px;flex-wrap:wrap}
+.menu>button .small{flex:1 1 100%;padding-left:32px;margin-top:-6px;font-weight:500}
+.details{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.updbar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:1500;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+@media(min-width:601px){.updbar{bottom:16px;left:auto;right:16px}}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:2000}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:2001;background:var(--card);border-radius:18px 18px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;box-shadow:0 -6px 30px rgba(0,0,0,.25)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+.sheet .preview{white-space:pre-wrap;font:14px/1.45 Manrope,system-ui,sans-serif;background:var(--bg);border-radius:10px;padding:10px 12px;margin:0 0 12px;max-height:30vh;overflow:auto}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.shbtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px Manrope,sans-serif;text-decoration:none;min-height:76px;cursor:pointer}
+.shbtn svg{width:28px;height:28px;color:var(--c)}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;margin-top:8px;font-size:14px}
 .facts b{display:block;font-size:12px;color:var(--mute);font-weight:700}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -327,31 +354,94 @@ function addressesView(){
   if (!d) return add + '<div class="card empty"><span class="spin"></span> Loading addresses…</div>';
   const rank = a => a.status === 'Likely out' ? 0 : a.status === 'Possible' ? 1 : a.pct == null ? 2 : 3;
   const sorted = d.items.slice().sort((x, y) => rank(x) - rank(y) || (y.pct || 0) - (x.pct || 0));
-  const items = sorted.length ? sorted.map(a => {
-    const confirming = S.confirm === 'rm:' + a.id;
-    return `<div class="card addr">
-      <div class="pct ${cls(a)}">${a.pct == null ? '–' : a.pct + '%'}<small>${esc(a.status)}</small></div>
-      <div>
-        <div class="t">${esc(a.name || a.address)}</div>
-        ${a.name ? `<div class="mute">${esc(a.address)}</div>` : ''}
-        ${a.exact ? '' : '<span class="badge b-warn" style="margin:4px 0 0">Approximate location</span>'}
+  const items = sorted.map(a => {
+    const open = S.open === a.id, menu = S.menu === a.id, confirming = S.confirm === 'rm:' + a.id;
+    const parts = splitAddr(a);
+    const why = a.pct && a.nearest && a.nearest !== 'None nearby' ? (a.nearest === 'Inside the outage area' ? 'Inside a JCP&L outage area' : 'Outage ' + a.nearest) + (a.customers ? ' · ' + a.customers + ' out' : '') : '';
+    return `<div class="card acard ${cls(a)}-edge">
+      <div class="arow">
+        <div class="pct ${cls(a)}">${a.pct == null ? '–' : a.pct + '%'}<small>${esc(a.status)}</small></div>
+        <button class="ainfo" data-open="${esc(a.id)}" aria-expanded="${open}">
+          <span class="t">${esc(parts[0])}</span>
+          <span class="sub">${esc(parts[1])}</span>
+          ${why ? `<span class="why">${esc(why)}</span>` : ''}
+        </button>
+        <div class="aside">
+          <button class="sharebtn" data-share="${esc(a.id)}" aria-label="Share">${svg('share')}<span>Share</span></button>
+          <button class="dots" data-more="${esc(a.id)}" aria-label="More" aria-expanded="${menu}">${svg('dots')}</button>
+        </div>
+      </div>
+      ${menu ? `<div class="menu">
+        <button data-alerts="${esc(a.id)}">${svg('bell')} Who gets alerts <span class="mute small">${alertSummary(a, d.people || {})}</span></button>
+        <button data-rename="${esc(a.id)}">${svg('edit')} Rename</button>
+        ${confirming ? `<div class="row" style="padding:6px 0"><button class="danger" data-rm2="${esc(a.id)}">Yes, stop watching</button><button data-cancel="1">Keep</button></div>`
+                     : `<button class="danger" data-rm="${esc(a.id)}">${svg('trash')} Remove</button>`}
+      </div>` : ''}
+      ${S.renaming === a.id ? `<div class="row" style="margin-top:10px"><input id="rn" value="${esc(a.name)}" placeholder="Name, e.g. Office"><button class="primary" id="rn-save">Save</button><button id="rn-x">Cancel</button></div>` : ''}
+      ${S.edit === a.id ? alertEditor(a) : ''}
+      ${open ? `<div class="details">
+        ${a.name ? `<div class="mute small" style="margin-bottom:6px">${esc(a.address)}</div>` : ''}
+        ${a.exact ? '' : '<span class="badge b-warn" style="margin:0 0 6px">Approximate location</span>'}
         ${a.pct != null && a.nearest && a.nearest !== 'None nearby' ? `<div class="facts">
           <div><b>Nearest outage</b>${esc(a.nearest)}</div><div><b>Customers out</b>${esc(a.customers)}</div>
           <div><b>Cause</b>${esc(a.cause || '—')}</div><div><b>Crew</b>${esc(a.crew || '—')}</div>
-          <div><b>Est. restoration</b>${esc(a.etr || '—')}</div></div>` : `<div class="small mute" style="margin-top:6px">${a.pct == null ? 'First check is on its way.' : 'No JCP&L outage reported nearby.'}</div>`}
+          <div><b>Est. restoration</b>${esc(a.etr || '—')}</div></div>` : `<div class="small mute">${a.pct == null ? 'First check is on its way.' : 'No JCP&L outage reported nearby.'}</div>`}
         <div class="alertline"><b>Alerts:</b> ${alertSummary(a, d.people || {})}</div>
-        <div class="small mute" style="margin-top:4px">Checked ${esc(a.checked || '—')}${a.addedBy ? ' · added by ' + esc(a.addedBy) : ''}</div>
-        ${S.edit === a.id ? alertEditor(a) : `<div class="acts">
-          <button data-alerts="${esc(a.id)}">Alerts</button>
-          <button data-rename="${esc(a.id)}">Rename</button>
-          ${confirming ? `<button class="danger" data-rm2="${esc(a.id)}">Yes, stop watching</button><button data-cancel="1">Keep</button>` : `<button class="danger" data-rm="${esc(a.id)}">Remove</button>`}
-        </div>`}
-      </div></div>`;
-  }).join('') : '';
+        <div class="small mute" style="margin-top:4px">Checked ${esc(short(a.checked) || '—')}${a.addedBy ? ' · added by ' + esc(a.addedBy) : ''}</div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
   return `<div class="top"><div class="small mute">${d.lastRun ? 'Checked ' + esc(d.lastRun) + '<span class="wide"> · every 5 min</span>' : 'Waiting for the first check'}
       ${d.lastError ? `<div class="msg err" style="margin:6px 0 0">Last check failed: ${esc(d.lastError)}</div>` : ''}</div>
-      <button id="b-check">Check now</button></div>${add}${items}`;
+      <button id="b-check">Check now</button></div>${add}${items}${S.share ? shareSheet(d.items.find(x => x.id === S.share)) : ''}`;
 }
+const SVG = {
+  share: 'M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7a3 3 0 0 0 .1.8L8.4 11.2a3 3 0 1 0 0 3.6l6.7 3.4A3 3 0 1 0 18 16z',
+  dots: 'M12 8a2 2 0 1 0-2-2 2 2 0 0 0 2 2zm0 2a2 2 0 1 0 2 2 2 2 0 0 0-2-2zm0 6a2 2 0 1 0 2 2 2 2 0 0 0-2-2z',
+  bell: 'M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 0 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z',
+  edit: 'M3 17.2V21h3.8l11-11-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z',
+  trash: 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z',
+  wa: 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2s-1 .3-3.3-.7a11.6 11.6 0 0 1-4.6-4.1 5.2 5.2 0 0 1-1.1-2.8 3 3 0 0 1 1-2.2 1 1 0 0 1 .7-.3h.5c.2 0 .4 0 .6.5l.9 2.1a.6.6 0 0 1 0 .5 2 2 0 0 1-.3.5l-.4.5c-.2.1-.3.3-.1.6a8 8 0 0 0 1.5 1.8 7.2 7.2 0 0 0 2.1 1.3c.3.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l2 1c.3.1.5.2.5.3a2.4 2.4 0 0 1-.2 1.5z',
+  sms: 'M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM7 9h10v2H7zm6 5H7v-2h6zm4-6H7V6h10z',
+  mail: 'M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5z',
+  copy: 'M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z'
+};
+function svg(n){ return `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${SVG[n]}"/></svg>`; }
+function short(t){ return String(t || '').replace(/, \d{4}/, ''); }
+function splitAddr(a){
+  const addr = String(a.address || '').replace(/, USA$/, '');
+  if (a.name) return [a.name, addr];
+  const i = addr.indexOf(', ');
+  return i > 0 ? [addr.slice(0, i), addr.slice(i + 2)] : [addr, ''];
+}
+function shareText(a){
+  const addr = String(a.address || '').replace(/, USA$/, '');
+  const head = a.status === 'Likely out' ? '⚡ Power likely OUT' : a.status === 'Possible' ? '⚠️ Possible power outage' : '✅ Power likely ON';
+  let t = `${head} (${a.pct == null ? '?' : a.pct}%)\n${a.name ? a.name + ' – ' : ''}${addr}`;
+  if (a.nearest && a.nearest !== 'None nearby' && a.pct) {
+    t += `\nJCP&L: ${a.nearest === 'Inside the outage area' ? 'inside an outage area' : 'outage ' + a.nearest}${a.customers ? ', ' + a.customers + ' customers out' : ''}`;
+    if (a.cause) t += `\nCause: ${a.cause}`;
+    if (a.etr && a.etr !== 'Not given yet') t += `\nEst. restoration: ${short(a.etr)}`;
+  }
+  return t + `\nChecked ${short(a.checked)}`;
+}
+function shareSheet(a){
+  if (!a) return '';
+  const t = shareText(a), e = encodeURIComponent(t);
+  const native = !!navigator.share || !!(window.OutageWatchApp && window.OutageWatchApp.share);
+  return `<div class="sheetbg" id="sh-bg"></div><div class="sheet" role="dialog" aria-label="Share">
+    <div class="grab"></div><h2>Share</h2>
+    <pre class="preview">${esc(t)}</pre>
+    <div class="shgrid">
+      <a class="shbtn" style="--c:#25D366" href="${'https:' + '\/\/wa.me/?text=' + e}" target="_blank" rel="noopener">${svg('wa')}<span>WhatsApp</span></a>
+      <a class="shbtn" style="--c:#0b5d63" href="sms:?body=${e}" target="_blank">${svg('sms')}<span>Text</span></a>
+      <a class="shbtn" style="--c:#5d646b" href="mailto:?subject=${encodeURIComponent((a.status || '') + ': ' + (a.name || a.address))}&body=${e}" target="_blank">${svg('mail')}<span>Email</span></a>
+      <button class="shbtn" style="--c:#5d646b" id="sh-copy">${svg('copy')}<span>Copy</span></button>
+      ${native ? `<button class="shbtn" style="--c:#0b5d63" id="sh-more">${svg('share')}<span>More apps</span></button>` : ''}
+    </div>
+    <button class="tab" id="sh-x" style="width:100%;margin-top:6px">Close</button></div>`;
+}
+
 function bindAddresses(){
   const fl = $('#f-look');
   if (fl) fl.onsubmit = e => { e.preventDefault();
@@ -369,10 +459,22 @@ function bindAddresses(){
   const bn = $('#b-new'); if (bn) bn.onclick = () => { S.adding = true; render(); const q = $('#a-q'); if (q) q.focus(); };
   const bx = $('#b-close'); if (bx) bx.onclick = () => { S.adding = false; S.lookup = null; render(); };
   const ck = $('#b-check'); if (ck) ck.onclick = () => run(ck, async () => { S.data.addresses = await call('checkNow'); flash = { text: 'Checked just now.', kind: 'ok' }; render(); });
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { S.open = S.open === b.dataset.open ? null : b.dataset.open; S.menu = null; render(); });
+  document.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { S.menu = S.menu === b.dataset.more ? null : b.dataset.more; S.confirm = null; render(); });
+  document.querySelectorAll('[data-share]').forEach(b => b.onclick = () => { S.share = b.dataset.share; S.menu = null; render(); });
+  const shx = () => { S.share = null; render(); };
+  if ($('#sh-x')) { $('#sh-x').onclick = shx; $('#sh-bg').onclick = shx;
+    const a = S.data.addresses.items.find(x => x.id === S.share), t = a ? shareText(a) : '';
+    $('#sh-copy').onclick = async () => { try { await navigator.clipboard.writeText(t); note('Copied. Paste it anywhere.', 'ok'); } catch(e) { note('Could not copy here. Press and hold the text to copy it.', 'err'); } S.share = null; };
+    const m = $('#sh-more'); if (m) m.onclick = async () => {
+      try { if (window.OutageWatchApp && window.OutageWatchApp.share) window.OutageWatchApp.share(t); else await navigator.share({ text: t }); } catch(e) {}
+    };
+    document.querySelectorAll('.sheet a').forEach(x => x.addEventListener('click', () => setTimeout(shx, 300)));
+  }
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { S.confirm = 'rm:' + b.dataset.rm; render(); });
   document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
-  document.querySelectorAll('[data-rm2]').forEach(b => b.onclick = () => run(b, async () => { S.data.addresses = await call('removeAddress', { id: b.dataset.rm2 }); S.confirm = null; render(); }));
-  document.querySelectorAll('[data-alerts]').forEach(b => b.onclick = () => run(b, async () => { S.data.alertOpts = await call('alertOptions'); S.edit = b.dataset.alerts; S.confirm = null; render(); }));
+  document.querySelectorAll('[data-rm2]').forEach(b => b.onclick = () => run(b, async () => { S.data.addresses = await call('removeAddress', { id: b.dataset.rm2 }); S.confirm = null; S.menu = null; render(); }));
+  document.querySelectorAll('[data-alerts]').forEach(b => b.onclick = () => run(b, async () => { S.data.alertOpts = await call('alertOptions'); S.edit = b.dataset.alerts; S.confirm = null; S.menu = null; render(); }));
   const ed = $('#ed');
   if (ed) {
     ed.querySelectorAll('input[name=ae]').forEach(c => c.onchange = () => { if (c.checked) ed.querySelector('input[name=am][value=some]').checked = true; });
@@ -384,14 +486,11 @@ function bindAddresses(){
       S.edit = null; flash = { text: 'Alert setting saved.', kind: 'ok' }; render();
     });
   }
-  document.querySelectorAll('[data-rename]').forEach(b => b.onclick = () => {
-    const a = S.data.addresses.items.find(x => x.id === b.dataset.rename);
-    const box = b.closest('.acts');
-    box.innerHTML = `<input id="rn" value="${esc(a.name)}" placeholder="Name" style="flex:1 1 160px;min-height:38px"><button class="primary" id="rn-save">Save</button><button id="rn-x">Cancel</button>`;
-    $('#rn').focus();
-    $('#rn-x').onclick = () => render();
-    $('#rn-save').onclick = () => run($('#rn-save'), async () => { S.data.addresses = await call('renameAddress', { id: a.id, name: $('#rn').value }); render(); });
-  });
+  document.querySelectorAll('[data-rename]').forEach(b => b.onclick = () => { S.renaming = b.dataset.rename; S.menu = null; render(); const i = $('#rn'); if (i) i.focus(); });
+  if ($('#rn')) {
+    $('#rn-x').onclick = () => { S.renaming = null; render(); };
+    $('#rn-save').onclick = () => run($('#rn-save'), async () => { S.data.addresses = await call('renameAddress', { id: S.renaming, name: $('#rn').value }); S.renaming = null; render(); });
+  }
 }
 
 function alertSummary(a, people){
@@ -596,6 +695,28 @@ function bindSettings(){
     S.data.settings = await call('saveSettings', { alertAt: $('#s-alert').value, clearAt: $('#s-clear').value, reach: $('#s-reach').value, minReach: $('#s-min').value });
     flash = { text: 'Saved.', kind: 'ok' }; render(); }); };
 }
+
+// ---------------- updates ----------------
+const MY_VERSION = (document.querySelector('meta[name=ow-version]') || {}).content || '';
+let newHtml = null;
+async function checkUpdate(){
+  if (IN_GOOGLE || newHtml) return;
+  try {
+    const h = await (await fetch('https:\/\/raw.githubusercontent.com/tunabagelllc-sketch/outage-watch/main/index.html?t=' + Date.now(), { cache: 'no-store' })).text();
+    const m = h.match(/name="ow-version" content="([^"]+)"/);
+    if (m && MY_VERSION && m[1] !== MY_VERSION && h.includes('Outage Watch')) { newHtml = h; showUpdate(); }
+  } catch(e){}
+}
+function showUpdate(){
+  if (document.getElementById('upd')) return;
+  const b = document.createElement('button');
+  b.id = 'upd'; b.className = 'primary updbar'; b.textContent = 'New version ready · tap to update';
+  b.onclick = () => { document.open(); document.write(newHtml); document.close(); };
+  document.body.appendChild(b);
+}
+setTimeout(checkUpdate, 3000);
+setInterval(checkUpdate, 15 * 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 
 // ---------------- start ----------------
 async function start(){
